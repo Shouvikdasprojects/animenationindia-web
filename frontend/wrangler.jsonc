@@ -4,6 +4,18 @@
   "main": ".open-next/worker.js",
   "compatibility_date": "2026-08-28",
   "compatibility_flags": ["nodejs_compat"],
+  "routes": [
+    {
+      "pattern": "www.animenationindia.online",
+      "zone_name": "animenationindia.online",
+      "custom_domain": true
+    },
+    {
+      "pattern": "animenationindia.online",
+      "zone_name": "animenationindia.online",
+      "custom_domain": true
+    }
+  ],
   "assets": {
     "directory": ".open-next/assets",
     "binding": "ASSETS",
@@ -11,6 +23,7 @@
   },
   "vars": {
     "NEXT_PUBLIC_ANINEXUS_URL": "https://ani-nexus.onrender.com",
+    "NEXT_PUBLIC_BACKEND_URL": "https://animenationindia.onrender.com",
     "ANINEXUS_INTERNAL_KEY": "ani_internal_animenationindia_2026_x99",
     "NEXT_PUBLIC_SITE_URL": "https://www.animenationindia.online",
     "NEXT_PUBLIC_APP_URL": "https://www.animenationindia.online",
