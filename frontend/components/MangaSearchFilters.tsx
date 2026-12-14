@@ -68,13 +68,14 @@ const DEFAULT_TRENDING_SEARCHES = [
   'Omniscient Reader', 'Lookism', 'Tower of God', 'Wind Breaker'
 ];
 
-export const getReadingItemHref = (item: { id: number | string; countryOfOrigin?: string; format?: string }) => {
+export const getReadingItemHref = (item: { id: number | string; slug?: string; countryOfOrigin?: string; format?: string }) => {
   const originCountry = (item.countryOfOrigin || '').toUpperCase();
   const fmt = (item.format || '').toUpperCase();
-  if (originCountry === 'KR' || fmt === 'MANHWA') return `/read/manhwa/${item.id}`;
-  if (originCountry === 'CN' || fmt === 'MANHUA') return `/read/manhua/${item.id}`;
-  if (fmt === 'NOVEL' || fmt === 'LIGHT NOVEL') return `/read/novels/${item.id}`;
-  return `/read/manga/${item.id}`;
+  const slugOrId = item.slug || item.id;
+  if (originCountry === 'KR' || fmt === 'MANHWA') return `/manhwa/${slugOrId}`;
+  if (originCountry === 'CN' || fmt === 'MANHUA') return `/manhua/${slugOrId}`;
+  if (fmt === 'NOVEL' || fmt === 'LIGHT NOVEL') return `/novels/${slugOrId}`;
+  return `/manga/${slugOrId}`;
 };
 
 export default function MangaSearchFilters({
@@ -379,22 +380,24 @@ export default function MangaSearchFilters({
             />
             
             {/* Keyboard Shortcut Badge */}
-            <div className="hidden sm:flex items-center gap-1 absolute right-24 pointer-events-none">
-              <kbd className="bg-white/10 text-gray-400 text-[10px] font-bold px-2 py-0.5 rounded border border-white/10">
-                Ctrl
-              </kbd>
-              <span className="text-gray-500 text-xs">+</span>
-              <kbd className="bg-white/10 text-gray-400 text-[10px] font-bold px-1.5 py-0.5 rounded border border-white/10">
-                K
-              </kbd>
-            </div>
+            {!query && (
+              <div className="hidden sm:flex items-center gap-1 absolute right-28 pointer-events-none">
+                <kbd className="bg-white/10 text-gray-400 text-[10px] font-bold px-2 py-0.5 rounded border border-white/10">
+                  Ctrl
+                </kbd>
+                <span className="text-gray-500 text-xs">+</span>
+                <kbd className="bg-white/10 text-gray-400 text-[10px] font-bold px-1.5 py-0.5 rounded border border-white/10">
+                  K
+                </kbd>
+              </div>
+            )}
 
             {/* Clear button */}
             {query && (
               <button
                 type="button"
                 onClick={handleClearSearch}
-                className="absolute right-20 text-gray-400 hover:text-[#ff4dd2] transition-colors p-2 cursor-pointer"
+                className="absolute right-28 text-gray-400 hover:text-[#ff4dd2] transition-colors p-2 cursor-pointer"
                 title="Clear query"
               >
                 <X size={18} />

@@ -1,23 +1,17 @@
- 
 'use client';
 
 import Link from 'next/link';
-import { useState, useEffect } from 'react';
-import { Swiper, SwiperSlide } from 'swiper/react';
-import { Autoplay, Navigation, Pagination } from 'swiper/modules';
-import type { Swiper as SwiperType } from 'swiper';
-import { Play, Film, Flame, Sparkles, Radio, Volume2, Info } from 'lucide-react';
+import { useState, useEffect, useMemo, type CSSProperties } from 'react';
+import { Play, Info, Film } from 'lucide-react';
 import WatchlistDropdown from './WatchlistDropdown';
 import TrailerModal from './TrailerModal';
 import { sanitizeHTML } from '../lib/sanitize';
 import { toEnglishTitle } from '../lib/titleCleaner';
-import 'swiper/css';
-import 'swiper/css/navigation';
-import 'swiper/css/pagination';
 
 interface HeroAnime {
   id: number;
   idMal: number | null;
+  slug?: string;
   title: {
     english: string | null;
     romaji: string;
@@ -35,378 +29,260 @@ interface HeroAnime {
   seasonYear?: number | null;
   genres?: string[] | null;
   episodes?: number | null;
-  broadcast?: {
-    day_of_the_week?: string;
-    start_time?: string;
-  } | null;
-  isAiringToday?: boolean;
-  airingDay?: string | null;
-  airingTime?: string | null;
-  isDubbed?: boolean;
   trailer?: {
     id: string | null;
     site: string | null;
   } | null;
 }
 
+const SLIDE_DURATION_MS = 7000;
+
+const EMBERS = [
+  { left: '8%', size: 4, dur: '6.5s', delay: '0s', drift: '22px' },
+  { left: '16%', size: 3, dur: '8.2s', delay: '1.4s', drift: '-14px' },
+  { left: '26%', size: 5, dur: '7.1s', delay: '0.6s', drift: '18px' },
+  { left: '37%', size: 3, dur: '9.0s', delay: '2.2s', drift: '-20px' },
+  { left: '49%', size: 4, dur: '6.8s', delay: '0.3s', drift: '24px' },
+  { left: '58%', size: 3, dur: '7.6s', delay: '3.1s', drift: '-16px' },
+  { left: '67%', size: 5, dur: '8.5s', delay: '1.8s', drift: '12px' },
+  { left: '76%', size: 4, dur: '6.2s', delay: '0.9s', drift: '-22px' },
+  { left: '85%', size: 3, dur: '7.9s', delay: '2.6s', drift: '15px' },
+  { left: '92%', size: 4, dur: '8.8s', delay: '1.1s', drift: '-18px' },
+];
+
 export default function Hero({ animeList }: { animeList: HeroAnime[] }) {
-  const [mounted, setMounted] = useState(false);
-  const [autoScroll, setAutoScroll] = useState(true);
-  const [activeTrailer, setActiveTrailer] = useState<{ id: string; title: string } | null>(null);
-  const [logosMap, setLogosMap] = useState<Record<number, string>>({});
-  const [backdropsMap, setBackdropsMap] = useState<Record<number, string>>({});
-  const [swiperInstance, setSwiperInstance] = useState<SwiperType | null>(null);
+  const slides = useMemo(() => (Array.isArray(animeList) ? animeList.slice(0, 5) : []), [animeList]);
   const [activeIndex, setActiveIndex] = useState(0);
+  const [paused, setPaused] = useState(false);
+  const [activeTrailer, setActiveTrailer] = useState<{ id: string; title: string } | null>(null);
 
   useEffect(() => {
-    const scrollSetting = localStorage.getItem('autoScrollEnabled');
-    if (scrollSetting === 'false') {
-      setAutoScroll(false);
-    }
-    const frame = requestAnimationFrame(() => setMounted(true));
-    return () => cancelAnimationFrame(frame);
-  }, []);
+    if (slides.length <= 1 || paused) return;
+    const timer = setInterval(() => {
+      setActiveIndex((prev) => (prev + 1) % slides.length);
+    }, SLIDE_DURATION_MS);
+    return () => clearInterval(timer);
+  }, [slides.length, paused]);
 
-  // Fetch TMDB ClearArt 4K logos and Ultra HD Cinema Backdrops
-  useEffect(() => {
-    if (!animeList || animeList.length === 0) return;
+  if (slides.length === 0) return null;
 
-    let isMounted = true;
-    const fetchLogosAndBackdrops = async () => {
-      const topItems = animeList.slice(0, 10);
-      const newLogoMap: Record<number, string> = {};
-      const newBackdropMap: Record<number, string> = {};
+  const current = slides[activeIndex] || slides[0];
+  const rawTitle = current.title?.english || current.title?.romaji || 'Featured Anime';
+  const title = toEnglishTitle(rawTitle) || rawTitle;
+  const slugOrId = current.slug || current.idMal || current.id;
+  const poster = current.coverImage?.extraLarge || current.coverImage?.large || '/ani-logo.png';
+  const artwork = current.bannerImage || poster;
 
-      const backendUrl = 
-        (typeof window !== 'undefined' && window.location.hostname !== 'localhost' && window.location.hostname !== '127.0.0.1')
-          ? 'https://animenationindia.onrender.com'
-          : (process.env.NEXT_PUBLIC_BACKEND_URL || 'https://animenationindia.onrender.com');
-
-      await Promise.all(topItems.map(async (anime) => {
-        const title = toEnglishTitle(anime.title.english || anime.title.romaji);
-        const cleanTitle = encodeURIComponent(title.replace(/\s*\(TV\)/gi, '').replace(/[:\-_]/g, ' ').trim());
-        try {
-          const res = await fetch(`${backendUrl}/api/tmdb/hero?title=${cleanTitle}`);
-          if (res.ok) {
-            const json = await res.json();
-            if (json.data?.backdropUrl) {
-              newBackdropMap[anime.id] = json.data.backdropUrl;
-            }
-            if (json.data?.logoUrl) {
-              newLogoMap[anime.id] = json.data.logoUrl;
-            }
-          }
-        } catch {}
-      }));
-
-      if (isMounted) {
-        if (Object.keys(newLogoMap).length > 0) {
-          setLogosMap(prev => ({ ...prev, ...newLogoMap }));
-        }
-        if (Object.keys(newBackdropMap).length > 0) {
-          setBackdropsMap(prev => ({ ...prev, ...newBackdropMap }));
-        }
-      }
-    };
-
-    fetchLogosAndBackdrops();
-    return () => { isMounted = false; };
-  }, [animeList]);
-
-  if (!animeList || animeList.length === 0) return null;
-
-  const handleThumbnailClick = (idx: number) => {
-    if (swiperInstance) {
-      swiperInstance.slideToLoop(idx);
-      setActiveIndex(idx);
-    }
-  };
-
-  const days = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
-  const currentTodayDay = days[new Date().getDay()];
+  const scoreVal =
+    typeof current.averageScore === 'number' && current.averageScore > 0
+      ? (current.averageScore > 10 ? current.averageScore / 10 : current.averageScore).toFixed(1)
+      : null;
+  const format = String(current.format || 'TV').toUpperCase();
+  const isAiring = String(current.status || '').toUpperCase().includes('RELEAS') || String(current.status || '').toUpperCase().includes('AIRING');
+  const year = current.seasonYear || null;
+  const genresText = Array.isArray(current.genres) ? current.genres.slice(0, 3).join(' · ') : '';
+  const synopsis = current.description
+    ? sanitizeHTML(current.description).replace(/<[^>]*>?/gm, '').trim()
+    : 'Explore episodes, ratings, voice cast, and full franchise chronology on Anime Nation India.';
+  const trailerId = current.trailer?.id ? String(current.trailer.id).trim() : null;
 
   return (
-    <section className="relative w-full overflow-hidden bg-[#050716] group select-none">
-      {/* 🌟 Custom Keyframe Styles for Crunchyroll Progress & Live Pulse */}
-      <style>{`
-        @keyframes crProgress {
-          0% { width: 0%; }
-          100% { width: 100%; }
-        }
-        .cr-progress-active {
-          animation: crProgress 6.5s linear infinite;
-        }
-        .swiper-pagination-bullet {
-          width: 20px;
-          height: 4px;
-          border-radius: 2px;
-          background: rgba(255,255,255,0.25);
-          opacity: 1;
-          transition: all 0.3s ease;
-        }
-        .swiper-pagination-bullet-active {
-          width: 32px;
-          background: #ff4dd2;
-          box-shadow: 0 0 10px rgba(255, 77, 210, 0.9);
-        }
-      `}</style>
-
-      <Swiper
-        modules={[Autoplay, Navigation, Pagination]}
-        spaceBetween={0}
-        slidesPerView={1}
-        onSwiper={setSwiperInstance}
-        onSlideChange={(swiper) => setActiveIndex(swiper.realIndex)}
-        navigation={{ nextEl: '.swiper-button-next', prevEl: '.swiper-button-prev' }}
-        pagination={{ clickable: true, el: '.cr-mobile-pagination' }}
-        autoplay={autoScroll ? { delay: 6500, disableOnInteraction: false } : false}
-        loop={animeList.length > 1}
-        className="w-full h-[64vh] sm:h-[68vh] md:h-[640px] lg:h-[680px] xl:h-[720px]" 
-      >
-        {animeList.map((anime, index) => {
-          const title = toEnglishTitle(anime.title.english || anime.title.romaji);
-          const rawBg = backdropsMap[anime.id] || anime.bannerImage || anime.coverImage?.extraLarge || anime.coverImage?.large;
-          const backgroundImage = rawBg;
-          const linkId = anime.idMal || anime.id;
-          const logoUrl = logosMap[anime.id];
-          const trailerId = anime.trailer?.id && anime.trailer?.site === 'youtube' ? anime.trailer.id : null;
-
-          // Real-time Simulcast & Airing Detection
-          const broadcastDay = anime.airingDay?.toLowerCase() || anime.broadcast?.day_of_the_week?.toLowerCase();
-          const isAiringToday = anime.isAiringToday ?? (broadcastDay === currentTodayDay);
-          const broadcastTime = anime.airingTime || anime.broadcast?.start_time;
-
-          return (
-            <SwiperSlide key={`hero-${anime.id}-${index}`}>
-              <div className="relative w-full h-full">
-                
-                {/* 🌟 Full Width Ultra HD 4K Backdrop Image with Smooth Vignette */}
-                <div className="absolute inset-0 w-full h-full overflow-hidden">
-                  {backgroundImage && (
-                    <img 
-                      src={backgroundImage} 
-                      alt={title} 
-                      loading={index === 0 ? "eager" : "lazy"}
-                      fetchPriority={index === 0 ? "high" : "auto"}
-                      decoding="async"
-                      className="absolute inset-0 w-full h-full object-cover object-top md:object-[center_20%] filter contrast-[1.08] brightness-[0.88] saturate-[1.15] scale-100 group-hover:scale-[1.01] transition-transform duration-1000 ease-out" 
-                    />
-                  )}
-                  {/* Multi-layered Cinematic Gradients for 100% Text Readability */}
-                  <div className="absolute inset-0 bg-gradient-to-r from-[#050716] via-[#050716]/90 md:via-[#050716]/75 lg:via-[#050716]/55 to-transparent z-10"></div>
-                  <div className="absolute inset-0 bg-gradient-to-t from-[#050716] via-[#050716]/40 to-transparent z-10"></div>
-                  <div className="absolute inset-0 bg-gradient-to-b from-[#050716]/70 via-transparent to-transparent z-10"></div>
-                </div>
-
-                {/* Content Container */}
-                <div className="container mx-auto px-4 sm:px-6 lg:px-12 w-full max-w-[1600px] h-full relative z-20">
-                  <div className="w-full md:w-3/5 lg:w-[55%] flex flex-col justify-end md:justify-center h-full pb-20 md:pb-12 pt-16">
-                    
-                    {/* 🔴 Crunchyroll Real-time Simulcast & Spotlight Badge Bar */}
-                    <div className="flex flex-wrap items-center gap-2 sm:gap-2.5 mb-3">
-                      {isAiringToday ? (
-                        <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] sm:text-[11px] font-black uppercase tracking-wider bg-rose-600/30 text-rose-300 border border-rose-500/50 shadow-[0_0_15px_rgba(244,63,94,0.4)] backdrop-blur-md animate-pulse">
-                          <span className="w-2 h-2 rounded-full bg-rose-500 animate-ping"></span>
-                          <Radio size={12} className="text-rose-400" />
-                          STREAMING TODAY {broadcastTime ? `• ${broadcastTime} JST` : ''}
-                        </div>
-                      ) : (
-                        <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] sm:text-[11px] font-black uppercase tracking-wider bg-gradient-to-r from-[#ff6400]/30 via-[#ff4dd2]/25 to-[#ff4dd2]/30 text-white border border-[#ff4dd2]/40 shadow-[0_0_15px_rgba(255,77,210,0.35)] backdrop-blur-md">
-                          <Flame size={13} className="text-[#ff6400] fill-[#ff6400]" />
-                          #{index + 1} SIMULCAST SPOTLIGHT {broadcastDay ? `• EVERY ${broadcastDay.toUpperCase()}` : ''}
-                        </div>
-                      )}
-
-                      {/* 🎙️ Audio & Language Badges */}
-                      <span className="inline-flex items-center gap-1 text-[10px] sm:text-[11px] font-bold text-sky-300 bg-sky-500/20 border border-sky-500/30 px-2.5 py-0.5 rounded-full backdrop-blur-md">
-                        🎌 JAPANESE SIMULCAST
-                      </span>
-
-                      <span className="inline-flex items-center gap-1 text-[10px] sm:text-[11px] font-bold text-emerald-300 bg-emerald-500/20 border border-emerald-500/30 px-2.5 py-0.5 rounded-full backdrop-blur-md">
-                        <Volume2 size={11} />
-                        HINDI & ENGLISH DUB
-                      </span>
-
-                      <span className="text-[10px] sm:text-[11px] font-bold text-amber-300 bg-amber-500/20 border border-amber-500/30 px-2.5 py-0.5 rounded-full backdrop-blur-md">
-                        4K ULTRA HD
-                      </span>
-                    </div>
-
-                    {/* 🌟 Official TMDB ClearArt 4K Logo or Stylized Title */}
-                    {logoUrl ? (
-                      <div className="mb-3 max-w-[280px] sm:max-w-[380px] md:max-w-[460px] lg:max-w-[500px] h-16 sm:h-24 md:h-28 lg:h-32 flex items-center">
-                        <img
-                          src={logoUrl}
-                          alt={title}
-                          className="max-h-full max-w-full object-contain filter drop-shadow-[0_8px_20px_rgba(0,0,0,0.95)]"
-                        />
-                      </div>
-                    ) : (
-                      <h1 className="font-bebas text-3xl sm:text-5xl md:text-6xl lg:text-7xl text-white mb-2 line-clamp-2 leading-none uppercase tracking-wide drop-shadow-[0_8px_16px_rgba(0,0,0,0.9)]">
-                        {title}
-                      </h1>
-                    )}
-
-                    {/* 📊 Crunchyroll Metadata Row */}
-                    <div className="flex flex-wrap items-center gap-2 sm:gap-2.5 mb-3 text-[12px] sm:text-[13px] font-semibold text-gray-300">
-                      <span className="text-[#050716] bg-[#ff4dd2] px-2.5 py-0.5 rounded-md font-black text-xs uppercase shadow-md shadow-[#ff4dd2]/40">
-                        {anime.format || 'TV'}
-                      </span>
-                      {anime.averageScore && (
-                        <span className="text-amber-400 font-extrabold flex items-center gap-1 bg-black/40 px-2 py-0.5 rounded-md border border-amber-400/20">
-                          ★ {(anime.averageScore / 10).toFixed(1)}
-                        </span>
-                      )}
-                      {anime.seasonYear && (
-                        <span className="text-gray-300 font-bold bg-white/10 px-2 py-0.5 rounded-md border border-white/10">
-                          {anime.seasonYear}
-                        </span>
-                      )}
-                      {anime.episodes && (
-                        <span className="text-gray-300 text-xs font-semibold bg-white/5 px-2 py-0.5 rounded-md border border-white/10">
-                          {anime.episodes} Episodes
-                        </span>
-                      )}
-                      {anime.status && (
-                        <span className="text-xs text-gray-300 font-medium uppercase tracking-wider">
-                          • {anime.status.replace(/_/g, ' ')}
-                        </span>
-                      )}
-
-                      {/* 🏷️ Clickable Genre Pills */}
-                      {anime.genres && anime.genres.length > 0 && (
-                        <div className="flex flex-wrap items-center gap-1.5 ml-1">
-                          {anime.genres.slice(0, 3).map((g: any, gIdx: number) => {
-                            const genreName = typeof g === 'string' ? g : (g?.name ? String(g.name) : '');
-                            if (!genreName) return null;
-                            return (
-                              <Link
-                                key={`${genreName}-${gIdx}`}
-                                href={`/genre/${encodeURIComponent(genreName.toLowerCase())}`}
-                                className="inline-flex items-center text-[10px] sm:text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-white/10 hover:bg-[#ff4dd2] text-gray-200 hover:text-black border border-white/15 hover:border-[#ff4dd2] transition-all duration-300 backdrop-blur-md cursor-pointer hover:scale-105"
-                              >
-                                {genreName}
-                              </Link>
-                            );
-                          })}
-                        </div>
-                      )}
-                    </div>
-
-                    {/* 📝 Crunchyroll Storyline Synopsis */}
-                    <div 
-                      className="text-gray-200/95 text-[12px] sm:text-[13px] md:text-[14px] mb-5 sm:mb-6 line-clamp-2 sm:line-clamp-3 leading-relaxed max-w-xl drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)]"
-                      dangerouslySetInnerHTML={{ __html: sanitizeHTML(anime.description) || 'Stream the latest episodes in full HD and Hindi Dub on Anime Nation India.' }}
-                    ></div>
-
-                    {/* 🕹️ Call to Action Buttons */}
-                    <div className="flex flex-wrap sm:flex-nowrap items-center gap-2.5 sm:gap-3.5">
-                      {/* 1. Watch Now */}
-                      <Link 
-                        href={`/watch/${linkId}`} 
-                        className="inline-flex flex-1 sm:flex-none items-center justify-center gap-2 bg-gradient-to-r from-[#ff4dd2] to-[#ff7be0] hover:from-[#ff6ee0] hover:to-[#ff99ec] text-black font-extrabold py-2.5 sm:py-3 px-6 sm:px-8 text-xs sm:text-sm transition-all uppercase tracking-wider shadow-lg shadow-[#ff4dd2]/40 rounded-xl cursor-pointer hover:scale-105 active:scale-95"
-                      >
-                        <Play size={16} fill="currentColor" />
-                        WATCH NOW
-                      </Link>
-
-                      {/* 2. Official Trailer Modal Trigger */}
-                      {trailerId && (
-                        <button
-                          onClick={() => setActiveTrailer({ id: trailerId, title })}
-                          className="inline-flex items-center justify-center gap-2 bg-white/10 hover:bg-white/20 text-white border border-white/20 hover:border-white/40 font-bold py-2.5 sm:py-3 px-4 sm:px-5 text-xs sm:text-sm transition-all uppercase tracking-wider rounded-xl backdrop-blur-md cursor-pointer hover:scale-105 active:scale-95"
-                        >
-                          <Film size={16} className="text-[#ff4dd2]" />
-                          TRAILER
-                        </button>
-                      )}
-
-                      {/* 3. View Details */}
-                      <Link 
-                        href={`/series/${linkId}`} 
-                        className="inline-flex items-center justify-center gap-2 bg-black/40 hover:bg-white/10 text-white border border-white/20 hover:border-white/40 font-bold py-2.5 sm:py-3 px-4 sm:px-5 text-xs sm:text-sm transition-all uppercase tracking-wider rounded-xl backdrop-blur-md hover:scale-105 active:scale-95"
-                      >
-                        <Info size={16} />
-                        DETAILS
-                      </Link>
-
-                      {/* 4. Watchlist Toggle */}
-                      <WatchlistDropdown 
-                        animeId={linkId} 
-                        title={title} 
-                        image={backgroundImage || ''} 
-                        variant="icon" 
-                      />
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </SwiperSlide>
-          );
-        })}
-
-        {/* 🎮 Swiper Navigation Arrow Controls */}
-        <div className="swiper-button-prev !text-[#ff4dd2] drop-shadow-[0_0_12px_rgba(255,77,210,0.9)] !left-3 md:!left-6 opacity-0 group-hover:opacity-100 transition-all duration-300 after:!text-2xl md:after:!text-3xl hover:scale-125"></div>
-        <div className="swiper-button-next !text-[#ff4dd2] drop-shadow-[0_0_12px_rgba(255,77,210,0.9)] !right-3 md:!right-6 opacity-0 group-hover:opacity-100 transition-all duration-300 after:!text-2xl md:after:!text-3xl hover:scale-125"></div>
-      </Swiper>
-
-      {/* 🌟 Crunchyroll-Style Interactive Bottom Thumbnail Switcher (Desktop & Laptop) */}
-      <div className="hidden md:flex absolute bottom-6 right-6 lg:right-12 z-30 items-center gap-2.5 max-w-[45%] xl:max-w-[50%] overflow-x-auto py-2 px-3 rounded-2xl bg-black/50 backdrop-blur-lg border border-white/10 shadow-2xl">
-        <span className="text-[10px] font-black uppercase tracking-widest text-[#ff4dd2] pr-1 flex items-center gap-1">
-          <Sparkles size={12} /> UP NEXT:
-        </span>
-        {animeList.slice(0, 6).map((anime, idx) => {
-          const isActive = activeIndex === idx;
-          const thumbTitle = toEnglishTitle(anime.title.english || anime.title.romaji);
-          const thumbImg = backdropsMap[anime.id] || anime.bannerImage || anime.coverImage?.large || anime.coverImage?.extraLarge;
-
-          return (
-            <button
-              key={`thumb-${anime.id}-${idx}`}
-              onClick={() => handleThumbnailClick(idx)}
-              className={`relative flex-shrink-0 w-24 lg:w-28 h-14 rounded-lg overflow-hidden border transition-all duration-300 text-left group/card cursor-pointer ${
-                isActive 
-                  ? 'border-[#ff4dd2] shadow-[0_0_16px_rgba(255,77,210,0.8)] scale-105 ring-2 ring-[#ff4dd2]/50' 
-                  : 'border-white/15 opacity-60 hover:opacity-100 hover:border-white/40 hover:scale-102'
-              }`}
-            >
-              {thumbImg && (
-                <img
-                  src={thumbImg}
-                  alt={thumbTitle}
-                  className="w-full h-full object-cover object-center filter brightness-[0.8] group-hover/card:brightness-100 transition-all"
-                />
-              )}
-              <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/30 to-transparent"></div>
-              
-              {/* Rank & Title Overlay */}
-              <div className="absolute bottom-1 left-1.5 right-1.5 flex items-center justify-between">
-                <span className="text-[9px] font-black text-white line-clamp-1 drop-shadow">
-                  #{idx + 1} {thumbTitle}
-                </span>
-              </div>
-
-              {/* Crunchyroll Active Animated Progress Indicator */}
-              {isActive && autoScroll && (
-                <div className="absolute bottom-0 left-0 right-0 h-[3px] bg-white/20 overflow-hidden">
-                  <div className="h-full bg-[#ff4dd2] shadow-[0_0_8px_#ff4dd2] cr-progress-active"></div>
-                </div>
-              )}
-            </button>
-          );
-        })}
+    <section
+      className="relative w-full bg-[#121114] text-[#f3ede3] pt-20 sm:pt-24 pb-6 overflow-hidden border-b border-[#f3e9d6]/10"
+      onMouseEnter={() => setPaused(true)}
+      onMouseLeave={() => setPaused(false)}
+    >
+      {/* Ambient Floating Golden/Red Embers */}
+      <div className="pointer-events-none absolute inset-0 overflow-hidden z-10">
+        {EMBERS.map((e, i) => (
+          <span
+            key={i}
+            className="hero-ember"
+            style={
+              {
+                left: e.left,
+                width: `${e.size}px`,
+                height: `${e.size}px`,
+                '--ember-dur': e.dur,
+                '--ember-delay': e.delay,
+                '--ember-drift': e.drift,
+              } as CSSProperties
+            }
+          />
+        ))}
       </div>
 
-      {/* 📱 Mobile Pagination Indicator (Dots for small screens) */}
-      <div className="md:hidden cr-mobile-pagination flex justify-center items-center gap-1.5 absolute bottom-4 left-0 right-0 z-30"></div>
+      {/* Main Editorial Hero Split */}
+      <div className="container mx-auto max-w-[1440px] px-4 sm:px-8 relative z-20">
+        <div className="grid grid-cols-1 lg:grid-cols-[1.05fr_1fr] gap-8 lg:gap-10 items-center min-h-[420px] sm:min-h-[460px]">
+          {/* Left Column: Sharp Editorial Copy */}
+          <div className="flex flex-col gap-4 order-2 lg:order-1">
+            {/* Counter Eyebrow */}
+            <div className="flex items-center gap-3">
+              <span className="font-editorial text-3xl sm:text-4xl font-black text-[#d9a93f] leading-none tabular-nums">
+                {String(activeIndex + 1).padStart(2, '0')}
+              </span>
+              <span className="text-xs font-bold text-[#8d857b]">
+                / {String(slides.length).padStart(2, '0')}
+              </span>
+              <span className="w-px h-4 bg-[#f3e9d6]/20" />
+              <span className="text-[11px] font-black uppercase tracking-[0.2em] text-[#d9a93f]">
+                FEATURED ANIME
+              </span>
+            </div>
 
-      {/* 🎬 4K Official Trailer Modal */}
+            {/* Huge Crisp Title */}
+            <h1 className="font-editorial text-3xl sm:text-5xl lg:text-[54px] font-black text-[#f3ede3] leading-[1.04] tracking-tight line-clamp-2">
+              {title}
+            </h1>
+
+            {/* Hanko Score Stamp + Badges */}
+            <div className="flex flex-wrap items-center gap-2.5">
+              {scoreVal && (
+                <span className="inline-flex items-center justify-center px-2.5 py-1 rounded-[3px] bg-[#e8402a] text-white text-sm font-black -rotate-3 shadow-[0_6px_18px_-6px_rgba(232,64,42,0.85)]">
+                  {scoreVal}
+                </span>
+              )}
+              <span className="px-2 py-0.5 rounded-[3px] bg-[#19171b] border border-[#f3e9d6]/16 text-[11px] font-black uppercase tracking-wider text-[#f3ede3]">
+                {format}
+              </span>
+              {isAiring && (
+                <span className="px-2 py-0.5 rounded-[3px] bg-[#e8402a] text-white text-[11px] font-black uppercase tracking-wider">
+                  AIRING
+                </span>
+              )}
+              {year && (
+                <span className="text-xs font-bold text-[#c6beb3]">{year}</span>
+              )}
+              {genresText && (
+                <>
+                  <span className="text-[#6f6860]">/</span>
+                  <span className="text-xs font-medium text-[#a8a096]">{genresText}</span>
+                </>
+              )}
+            </div>
+
+            {/* Synopsis */}
+            <p className="text-sm sm:text-[15px] leading-relaxed text-[#c6beb3] max-w-[560px] line-clamp-3">
+              {synopsis}
+            </p>
+
+            {/* Sharp Action Buttons */}
+            <div className="flex flex-wrap items-center gap-2.5 pt-2">
+              <Link
+                href={`/watch/${slugOrId}?ep=1`}
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-[4px] bg-[#e8402a] hover:bg-[#d23a24] text-white text-xs font-black uppercase tracking-[0.12em] transition-all active:scale-95 shadow-[0_10px_28px_-10px_rgba(232,64,42,0.85)]"
+              >
+                <Play size={14} className="fill-white" />
+                Watch now
+              </Link>
+
+              <Link
+                href={`/series/anime/${slugOrId}`}
+                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-[4px] bg-[#19171b] hover:bg-[#232027] border border-[#f3e9d6]/18 text-[#f3ede3] text-xs font-bold transition-all active:scale-95"
+              >
+                <Info size={14} />
+                Details
+              </Link>
+
+              {trailerId && (
+                <button
+                  type="button"
+                  onClick={() => setActiveTrailer({ id: trailerId, title })}
+                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-[4px] bg-[#19171b] hover:bg-[#232027] border border-[#f3e9d6]/18 text-[#d9a93f] text-xs font-bold transition-all active:scale-95 cursor-pointer"
+                >
+                  <Film size={14} />
+                  Trailer
+                </button>
+              )}
+
+              <WatchlistDropdown
+                animeId={current.idMal || current.id}
+                title={title}
+                image={poster}
+                type="Anime"
+              />
+            </div>
+          </div>
+
+          {/* Right Column: Sharp Artwork Frame + Vertical Red Ribbon */}
+          <div className="relative order-1 lg:order-2 h-[240px] sm:h-[340px] lg:h-[420px] rounded-[8px] overflow-hidden border border-[#f3e9d6]/12 bg-[#19171b] shadow-[0_24px_60px_-24px_rgba(0,0,0,0.95)]">
+            <img
+              key={String(slugOrId)}
+              src={artwork}
+              alt={title}
+              className="w-full h-full object-cover object-center transition-transform duration-700 hover:scale-[1.03]"
+            />
+            <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#121114]/65 via-transparent to-transparent" />
+            <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#121114]/60 via-transparent to-transparent" />
+
+            {/* Vertical Red Ribbon */}
+            <div className="hidden sm:flex pointer-events-none absolute top-4 right-4 bottom-4 w-8 bg-[#e8402a]/92 rounded-[2px] shadow-xl items-center justify-center overflow-hidden">
+              <span
+                className="text-[11px] font-black uppercase tracking-[0.22em] text-white whitespace-nowrap"
+                style={{ writingMode: 'vertical-rl' }}
+              >
+                {title.slice(0, 26)}
+              </span>
+            </div>
+          </div>
+        </div>
+
+        {/* Bottom 5 Numbered Slide Tabs with Animated Red Progress Bar */}
+        <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 mt-8 pt-4 border-t border-[#f3e9d6]/10">
+          {slides.map((s, idx) => {
+            const isActive = idx === activeIndex;
+            const sTitle = toEnglishTitle(s.title?.english || s.title?.romaji || 'Anime') || 'Anime';
+            return (
+              <button
+                key={`${s.slug || s.id}-${idx}`}
+                type="button"
+                onClick={() => setActiveIndex(idx)}
+                className="group relative flex flex-col items-start text-left pb-2.5 cursor-pointer"
+              >
+                {/* Animated Top Progress Line */}
+                <span className="w-full h-[2px] bg-[#f3e9d6]/12 mb-2.5 overflow-hidden block">
+                  {isActive && (
+                    <span
+                      key={`prog-${activeIndex}-${paused}`}
+                      className="block w-full h-full bg-[#e8402a] origin-left"
+                      style={{
+                        animation: paused
+                          ? 'none'
+                          : `hero-progress ${SLIDE_DURATION_MS}ms linear forwards`,
+                      }}
+                    />
+                  )}
+                </span>
+                <div className="flex items-baseline gap-2 w-full min-w-0">
+                  <span
+                    className={`text-[11px] font-black tabular-nums shrink-0 ${
+                      isActive ? 'text-[#d9a93f]' : 'text-[#6f6860] group-hover:text-[#c6beb3]'
+                    }`}
+                  >
+                    {String(idx + 1).padStart(2, '0')}
+                  </span>
+                  <span
+                    className={`text-xs font-bold truncate transition-colors ${
+                      isActive ? 'text-[#f3ede3]' : 'text-[#8d857b] group-hover:text-[#f3ede3]'
+                    }`}
+                  >
+                    {sTitle}
+                  </span>
+                </div>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Trailer Modal */}
       {activeTrailer && (
         <TrailerModal
-          youtubeId={activeTrailer.id}
-          title={activeTrailer.title}
           isOpen={true}
           onClose={() => setActiveTrailer(null)}
+          youtubeId={activeTrailer.id}
+          title={activeTrailer.title}
         />
       )}
     </section>

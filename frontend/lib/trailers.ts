@@ -1,5 +1,6 @@
  
 import { logError } from './logger';
+import { dataEngine } from './data-engine';
 
 export interface TrailerItem {
   id: number | string;
@@ -21,10 +22,8 @@ export interface TrailerItem {
   score?: number;
 }
 
-const BACKEND_BASE_URL = 
-  (typeof window !== 'undefined' && window.location.hostname !== 'localhost' && window.location.hostname !== '127.0.0.1')
-    ? 'https://animenationindia.onrender.com'
-    : (process.env.NEXT_PUBLIC_BACKEND_URL || 'https://animenationindia.onrender.com');
+const BACKEND_BASE_URL =
+  process.env.NEXT_PUBLIC_ANINEXUS_URL || 'https://ani-nexus.onrender.com';
 const trailerMemoryCache = new Map<string, { data: TrailerItem[]; timestamp: number }>();
 const inFlightTrailerPromises = new Map<string, Promise<TrailerItem[]>>();
 const TRAILER_CACHE_TTL = 30 * 60 * 1000; // 30 minutes memory cache for live freshness
@@ -160,6 +159,33 @@ export async function getLiveAnimeTrailers({
   }
 
   const execute = async (): Promise<TrailerItem[]> => {
+    // 0. Tier 0: AniNexus Data Engine (Zero rate limit, Edge cached)
+    try {
+      const nexusData = await dataEngine.getTrailers(limit);
+      const list = Array.isArray(nexusData?.trailers) ? nexusData.trailers : Array.isArray(nexusData) ? nexusData : [];
+      if (list.length > 0) {
+        const mapped: TrailerItem[] = list
+          .filter((t: any) => t?.trailer?.id || t?.trailer?.youtubeId || t?.youtubeId)
+          .map((t: any) => {
+            const ytId = t.trailer?.youtubeId || t.trailer?.id || t.youtubeId;
+            const titleText =
+              t.franchiseTitle || t.titles?.primary || t.title?.english || t.title || t.partName || 'Official Trailer';
+            return {
+              id: t.franchiseSlug || t.slug || t._id || t.id || ytId,
+              title: { english: titleText, romaji: t.titles?.romaji || t.partName || titleText },
+              trailer: {
+                id: ytId,
+                site: 'youtube',
+                thumbnail: t.trailer?.thumbnail || `https://i.ytimg.com/vi/${ytId}/hqdefault.jpg`,
+              },
+              status: t.status || 'RELEASING',
+              coverImage: { large: t.poster || t.images?.poster || t.image || `https://i.ytimg.com/vi/${ytId}/hqdefault.jpg` },
+            };
+          });
+        if (mapped.length > 0) return mapped;
+      }
+    } catch {}
+
     // 1. Tier 1: AniList GraphQL
     try {
       const statusFilter = filter === 'airing' ? ', status: RELEASING' : (filter === 'upcoming' ? ', status: NOT_YET_RELEASED' : '');
@@ -176,39 +202,32 @@ export async function getLiveAnimeTrailers({
           }
         }
       `;
-      const res = await fetch('https://graphql.anilist.co', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-        body: JSON.stringify({ query, variables: { page, perPage: limit * 2 } }),
-        signal: AbortSignal.timeout(3000),
-      });
-
-      if (res.ok) {
-        const json = await res.json();
-        const media = json?.data?.Page?.media;
-        if (Array.isArray(media)) {
-          const valid = media
-            .filter((a: any) => a.trailer && a.trailer.site === 'youtube' && a.trailer.id)
-            .map((a: any) => ({
-              id: a.id,
+      const tRes = await dataEngine.getTrailers(limit * 2);
+      const tList = Array.isArray(tRes?.trailers) ? tRes.trailers : Array.isArray(tRes) ? tRes : [];
+      if (tList.length > 0) {
+        const valid: TrailerItem[] = tList
+          .filter((a: any) => a.youtubeId || a.trailer?.id || a.embedUrl)
+          .map((a: any) => {
+            const ytId = a.youtubeId || a.trailer?.id || '';
+            return {
+              id: a.slug || a.malId || a.id || ytId,
               title: {
-                english: a.title?.english || a.title?.romaji,
-                romaji: a.title?.romaji || a.title?.english,
+                english: a.title?.english || a.title || a.slug || 'Anime Trailer',
+                romaji: a.title?.romaji || a.title || a.slug || 'Anime Trailer',
               },
               trailer: {
-                id: a.trailer.id,
+                id: ytId,
                 site: 'youtube',
-                thumbnail: a.trailer.thumbnail || `https://i.ytimg.com/vi/${a.trailer.id}/hqdefault.jpg`,
+                thumbnail: a.thumbnail || `https://i.ytimg.com/vi/${ytId}/hqdefault.jpg`,
               },
-              status: a.status,
-              coverImage: a.coverImage,
-            }));
-
-          if (valid.length > 0) {
-            const finalData = valid.slice(0, limit);
-            setBoundedCache(trailerMemoryCache, cacheKey, { data: finalData, timestamp: Date.now() });
-            return finalData;
-          }
+              status: a.status || 'FINISHED',
+              coverImage: { large: a.poster || a.thumbnail || '/ani-logo.png' },
+            };
+          });
+        if (valid.length > 0) {
+          const finalData = valid.slice(0, limit);
+          setBoundedCache(trailerMemoryCache, cacheKey, { data: finalData, timestamp: Date.now() });
+          return finalData;
         }
       }
     } catch (e: any) {
@@ -302,43 +321,31 @@ export async function searchLiveAnimeTrailers(searchQuery: string): Promise<Trai
           }
         }
       `;
-      const res = await fetch('https://graphql.anilist.co', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Accept': 'application/json',
-          'Origin': 'https://anilist.co',
-          'Referer': 'https://anilist.co/'
-        },
-        body: JSON.stringify({ query, variables: { search: cleanQ } }),
-        signal: AbortSignal.timeout(2500),
-      });
-
-      if (res.ok) {
-        const json = await res.json();
-        const media = json?.data?.Page?.media;
-        if (Array.isArray(media)) {
-          const valid = media
-            .filter((a: any) => a.trailer && a.trailer.site === 'youtube' && a.trailer.id)
-            .map((a: any) => ({
-              id: a.id,
+      const sRes = await dataEngine.searchAll(cleanQ, 12);
+      const sList = Array.isArray(sRes?.results) ? sRes.results : Array.isArray(sRes?.anime) ? sRes.anime : [];
+      if (sList.length > 0) {
+        const valid: TrailerItem[] = sList
+          .filter((a: any) => a.trailer?.youtubeId || a.trailer?.id)
+          .map((a: any) => {
+            const ytId = a.trailer?.youtubeId || a.trailer?.id;
+            return {
+              id: a.slug || a.ids?.malId || ytId,
               title: {
-                english: a.title?.english || a.title?.romaji,
-                romaji: a.title?.romaji || a.title?.english,
+                english: a.titles?.primary || a.titles?.english || a.slug,
+                romaji: a.titles?.romaji || a.titles?.primary || a.slug,
               },
               trailer: {
-                id: a.trailer.id,
+                id: ytId,
                 site: 'youtube',
-                thumbnail: a.trailer.thumbnail || `https://i.ytimg.com/vi/${a.trailer.id}/hqdefault.jpg`,
+                thumbnail: `https://i.ytimg.com/vi/${ytId}/hqdefault.jpg`,
               },
               status: a.status,
-              coverImage: a.coverImage,
-            }));
-
-          if (valid.length > 0) {
-            setBoundedCache(trailerSearchCache, cacheKey, { data: valid, timestamp: Date.now() });
-            return valid;
-          }
+              coverImage: { large: a.images?.poster || '/ani-logo.png' },
+            };
+          });
+        if (valid.length > 0) {
+          setBoundedCache(trailerSearchCache, cacheKey, { data: valid, timestamp: Date.now() });
+          return valid;
         }
       }
     } catch {}

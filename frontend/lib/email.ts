@@ -1,12 +1,4 @@
-import nodemailer from 'nodemailer';
-import dns from 'dns';
-
-// Force IPv4 first in Node.js DNS resolution to eliminate Linux container IPv6 network issues
-if (dns.setDefaultResultOrder) {
-  try {
-    dns.setDefaultResultOrder('ipv4first');
-  } catch {}
-}
+// lib/email.ts — Edge & Cloudflare Workers compatible email dispatcher (zero Node sockets)
 
 export interface SendEmailParams {
   to: string;
@@ -37,21 +29,16 @@ export async function sendEmail({
   const supportEmail = process.env.SUPPORT_EMAIL || 'animenationindia.support@gmail.com';
   const globalEmail = process.env.GLOBAL_EMAIL || 'animenationindia.global@gmail.com';
 
-  // ==========================================================================
-  // STRATEGY 1: GOOGLE APPS SCRIPT WEBHOOK (HTTPS Port 443 — 100% Free & Native)
-  // Sends natively from your animenationindia.global@gmail.com account!
-  // ==========================================================================
+  // Strategy 1: Google Apps Script Webhook (HTTPS fetch)
   const gmailWebhookUrl = process.env.GMAIL_WEBHOOK_URL;
-  if (gmailWebhookUrl && gmailWebhookUrl.trim().length > 0) {
+  const gmailWebhookSecret = process.env.GMAIL_WEBHOOK_SECRET || '';
+  if (gmailWebhookUrl && gmailWebhookUrl.trim().length > 0 && gmailWebhookSecret) {
     try {
-      console.log(`[Email] Dispatching via Google Apps Script Webhook to ${to}...`);
       const res = await fetch(gmailWebhookUrl.trim(), {
         method: 'POST',
-        headers: {
-          'Content-Type': 'text/plain;charset=utf-8',
-        },
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
         body: JSON.stringify({
-          secret: process.env.GMAIL_WEBHOOK_SECRET || 'ANI_SECURE_AUTH_KEY_2026',
+          secret: gmailWebhookSecret,
           to,
           subject,
           html,
@@ -69,26 +56,18 @@ export async function sendEmail({
           data = JSON.parse(textRes);
         } catch {}
         if (data.success !== false) {
-          console.log(`[Email] Google Webhook successfully delivered email to ${to}!`);
           return { success: true };
         }
-        console.warn('[Email] Google Webhook returned error payload:', data.error || textRes);
-      } else {
-        const errText = await res.text().catch(() => '');
-        console.warn(`[Email] Google Webhook HTTP ${res.status}:`, errText);
       }
     } catch (webhookErr: any) {
-      console.warn('[Email] Google Webhook error, checking fallback:', webhookErr?.message);
+      console.warn('[Email] Webhook fallback triggered:', webhookErr?.message);
     }
   }
 
-  // ==========================================================================
-  // STRATEGY 2: BREVO (SENDINBLUE) / RESEND API (Optional Fallback)
-  // ==========================================================================
+  // Strategy 2: Brevo HTTP API
   const brevoApiKey = process.env.BREVO_API_KEY;
   if (brevoApiKey) {
     try {
-      console.log(`[Email] Dispatching via Brevo API to ${to}...`);
       const res = await fetch('https://api.brevo.com/v3/smtp/email', {
         method: 'POST',
         headers: {
@@ -105,68 +84,47 @@ export async function sendEmail({
           textContent: plainText,
         }),
       });
-
-      if (res.ok) {
-        return { success: true };
-      }
+      if (res.ok) return { success: true };
     } catch (err: any) {
       console.warn('[Email] Brevo API error:', err?.message);
     }
   }
 
-  // ==========================================================================
-  // STRATEGY 3: DIRECT SMTP FALLBACK (Gmail App Password if configured)
-  // ==========================================================================
-  const smtpPass = process.env.SMTP_PASS || process.env.GMAIL_APP_PASSWORD;
-  if (smtpPass) {
-    const cleanPass = smtpPass.replace(/\s+/g, '').replace(/['"]/g, '');
-    const mailPayload = {
-      from: `"${fromName}" <${globalEmail}>`,
-      to,
-      replyTo: replyTo || supportEmail,
-      subject,
-      text: plainText,
-      html,
-    };
-
+  // Strategy 3: AnimeNationIndia Render Backend SMTP Relay
+  const aniBackend = (process.env.NEXT_PUBLIC_BACKEND_URL || '').replace(/\/+$/, '');
+  const relaySecret =
+    process.env.EMAIL_RELAY_SECRET || process.env.GMAIL_WEBHOOK_SECRET || process.env.ADMIN_PASSCODE || '';
+  if (aniBackend && relaySecret && !aniBackend.includes('ani-nexus.onrender.com')) {
     try {
-      const transporter = nodemailer.createTransport({
-        host: 'smtp.gmail.com',
-        port: 465,
-        secure: true,
-        auth: {
-          user: globalEmail,
-          pass: cleanPass,
+      const res = await fetch(`${aniBackend}/api/email/send`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-internal-key': relaySecret,
         },
-        connectionTimeout: 4000,
+        body: JSON.stringify({
+          to,
+          subject,
+          html,
+          text: plainText,
+          fromName,
+          replyTo: replyTo || supportEmail,
+        }),
+        signal: AbortSignal.timeout(6000),
       });
-
-      await transporter.sendMail(mailPayload);
-      return { success: true };
-    } catch (err: any) {
-      console.warn('[Email] Port 465 failed, trying port 587:', err?.message);
-      try {
-        const fallbackTransporter = nodemailer.createTransport({
-          host: 'smtp.gmail.com',
-          port: 587,
-          secure: false,
-          requireTLS: true,
-          auth: {
-            user: globalEmail,
-            pass: cleanPass,
-          },
-          connectionTimeout: 4000,
-        });
-        await fallbackTransporter.sendMail(mailPayload);
-        return { success: true };
-      } catch (fallbackErr: any) {
-        console.error('[Email] SMTP fallback failed:', fallbackErr?.message);
+      if (res.ok) {
+        const json = await res.json().catch(() => ({}));
+        if (json?.success) return { success: true };
       }
+    } catch (err: any) {
+      console.warn('[Email] Render SMTP relay error:', err?.message);
     }
   }
 
-  console.log(`[Email Mock Console] (No Webhook/SMTP configured yet) -> To: ${to} | Subject: ${subject}`);
-  return {
-    success: true,
-  };
+  if (process.env.NODE_ENV === 'production') {
+    return { success: false, error: 'Email transport unavailable' };
+  }
+
+  console.log(`[Email Dev] -> To: ${to} | Subject: ${subject}`);
+  return { success: true };
 }

@@ -3,13 +3,12 @@
 import { useState, useEffect, useMemo } from 'react';
 import Link from 'next/link';
 import {
-  Film,
   List,
   LayoutGrid,
   Calendar,
   Star,
-  CheckCircle,
-  Layers,
+  CheckCircle2,
+  Play,
 } from 'lucide-react';
 import { TMDBEpisode } from '../lib/tmdb-api';
 import AnimeWatchOrder from './AnimeWatchOrder';
@@ -35,7 +34,7 @@ export default function AnimeEpisodeGuide({
   episodes = [],
   tmdbEpisodes = [],
   relations = [],
-  posterFallback = '/placeholder-poster.png',
+  posterFallback = '/ani-logo.png',
 }: AnimeEpisodeGuideProps) {
   const [activeTab, setActiveTab] = useState<ActiveTab>('episodes');
   const [viewMode, setViewMode] = useState<ViewMode>('list');
@@ -43,13 +42,12 @@ export default function AnimeEpisodeGuide({
   const [selectedRange, setSelectedRange] = useState<number>(0);
 
   const animeId = anime.mal_id || anime.id || extraInfo?.idMal || extraInfo?.id || 0;
+  const watchSlug = anime.slug || animeId;
   const totalEpisodeCount =
     anime.episodes || extraInfo?.episodes || episodes.length || 12;
 
-  // ─── Build episode list ───
   const episodeList = useMemo(() => {
     if (episodes.length > 0) return episodes;
-    // Fallback: generate placeholder episodes from count
     return Array.from({ length: totalEpisodeCount }, (_, i) => ({
       mal_id: i + 1,
       title: `Episode ${i + 1}`,
@@ -58,7 +56,6 @@ export default function AnimeEpisodeGuide({
     }));
   }, [episodes, totalEpisodeCount]);
 
-  // ─── Episode Range Chunks (for long anime like Black Clover 170 eps, One Piece 1000+) ───
   const totalChunks = Math.ceil(episodeList.length / CHUNK_SIZE);
   const displayedEpisodes = useMemo(() => {
     if (episodeList.length <= CHUNK_SIZE) return episodeList;
@@ -66,18 +63,16 @@ export default function AnimeEpisodeGuide({
     return episodeList.slice(start, start + CHUNK_SIZE);
   }, [episodeList, selectedRange]);
 
-  // ─── Franchise titles (relations for badge count) ───
-  const franchiseCount = relations.filter((r: any) => {
-    const fmt = r.node?.format || r.node?.type || '';
-    return ['TV', 'MOVIE', 'OVA', 'ONA', 'SPECIAL'].includes(fmt?.toUpperCase());
-  }).length + 1;
+  const franchiseCount =
+    relations.filter((r: any) => {
+      const fmt = r.node?.format || r.node?.type || '';
+      return ['TV', 'MOVIE', 'OVA', 'ONA', 'SPECIAL'].includes(fmt?.toUpperCase());
+    }).length + 1;
 
-  // ─── Watch order steps ───
   const watchOrderSteps = useMemo(() => {
     return buildFranchiseWatchOrder(anime, relations);
   }, [anime, relations]);
 
-  // ─── Watched episodes: load from localStorage ───
   useEffect(() => {
     try {
       const saved = JSON.parse(
@@ -100,39 +95,43 @@ export default function AnimeEpisodeGuide({
   const watchedCount = Object.values(watchedEps).filter(Boolean).length;
 
   return (
-    <section className="container mx-auto max-w-[1500px] px-4 py-10 border-t border-white/5">
-
-      {/* ── Section Header ── */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+    <section className="pt-1">
+      {/* ── Aniwaves Editorial Section Header ── */}
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-4 mb-5 border-b border-[#f3e9d6]/10">
         <div className="flex items-center gap-3">
-          <div className="p-2.5 rounded-2xl bg-[#ff4dd2]/15 text-[#ff4dd2] border border-[#ff4dd2]/25 flex-shrink-0">
-            <Film size={20} />
+          <div className="flex flex-col items-center pr-3 border-r-2 border-[#e8402a] leading-none">
+            <span className="text-[10px] font-black tracking-[0.14em] text-[#d9a93f]">
+              CH.01
+            </span>
           </div>
           <div>
-            <h2 className="text-lg md:text-xl font-black uppercase tracking-tight text-white flex items-center gap-2.5 flex-wrap">
-              <span>Franchise Guide &amp; Episodes</span>
+            <div className="flex items-center gap-2.5 flex-wrap">
+              <h2 className="font-editorial text-xl sm:text-2xl font-black text-[#f3ede3] leading-tight">
+                Franchise Guide &amp; Episodes
+              </h2>
               {franchiseCount > 1 && (
-                <span className="text-[10px] bg-[#ff4dd2]/20 text-[#ff4dd2] px-2.5 py-0.5 rounded-full font-bold border border-[#ff4dd2]/30">
+                <span className="text-[10px] font-black uppercase tracking-[0.1em] px-2 py-0.5 rounded-[3px] bg-[#19171b] border border-[#d9a93f]/40 text-[#d9a93f]">
                   {franchiseCount} Franchise Titles
                 </span>
               )}
-            </h2>
-            <p className="text-xs text-gray-400 mt-0.5">
+            </div>
+            <p className="text-xs text-[#a8a096] mt-0.5">
               {watchedCount > 0
                 ? `${watchedCount} / ${episodeList.length} episodes watched`
-                : 'Track your watch progress per episode'}
+                : 'Track your watch progress per episode or follow the full franchise order'}
             </p>
           </div>
         </div>
 
         {/* View Mode Toggle */}
-        <div className="flex items-center gap-2 flex-shrink-0">
+        <div className="flex items-center gap-1.5 shrink-0">
           <button
+            type="button"
             onClick={() => setViewMode('list')}
-            className={`p-2 rounded-xl border transition-all cursor-pointer ${
+            className={`p-2 rounded-[4px] border transition-colors cursor-pointer ${
               viewMode === 'list'
-                ? 'bg-[#ff4dd2]/20 border-[#ff4dd2]/50 text-[#ff4dd2]'
-                : 'bg-white/5 border-white/10 text-gray-400 hover:text-white'
+                ? 'bg-[#e8402a] border-[#e8402a] text-white'
+                : 'bg-[#19171b] border-[#f3e9d6]/12 text-[#a8a096] hover:text-[#f3ede3]'
             }`}
             title="List View"
             aria-label="List view"
@@ -140,11 +139,12 @@ export default function AnimeEpisodeGuide({
             <List size={15} />
           </button>
           <button
+            type="button"
             onClick={() => setViewMode('grid')}
-            className={`p-2 rounded-xl border transition-all cursor-pointer ${
+            className={`p-2 rounded-[4px] border transition-colors cursor-pointer ${
               viewMode === 'grid'
-                ? 'bg-[#ff4dd2]/20 border-[#ff4dd2]/50 text-[#ff4dd2]'
-                : 'bg-white/5 border-white/10 text-gray-400 hover:text-white'
+                ? 'bg-[#e8402a] border-[#e8402a] text-white'
+                : 'bg-[#19171b] border-[#f3e9d6]/12 text-[#a8a096] hover:text-[#f3ede3]'
             }`}
             title="Grid View"
             aria-label="Grid view"
@@ -154,46 +154,43 @@ export default function AnimeEpisodeGuide({
         </div>
       </div>
 
-      {/* ── Tab Switcher ── */}
+      {/* ── Aniwaves Rectangular Tab Switcher ── */}
       <div className="flex items-center gap-2 mb-6 flex-wrap">
         <button
+          type="button"
           onClick={() => setActiveTab('episodes')}
-          className={`flex items-center gap-2 px-4 py-2 rounded-2xl text-xs font-extrabold uppercase tracking-wider transition-all cursor-pointer ${
+          className={`px-4 py-2 rounded-[4px] text-xs font-black uppercase tracking-[0.12em] border transition-colors cursor-pointer ${
             activeTab === 'episodes'
-              ? 'bg-[#ff4dd2] text-black shadow-[#ff4dd2]/20 shadow-md scale-105'
-              : 'bg-white/5 hover:bg-white/10 text-gray-400 hover:text-white border border-white/10'
+              ? 'bg-[#e8402a] border-[#e8402a] text-white'
+              : 'bg-[#19171b] border-[#f3e9d6]/12 text-[#c6beb3] hover:text-[#f3ede3] hover:border-[#d9a93f]/50'
           }`}
         >
-          <Film size={13} />
-          <span>Episode Guide ({episodeList.length})</span>
+          Episode Guide ({episodeList.length})
         </button>
 
         {watchOrderSteps.length > 1 && (
           <button
+            type="button"
             onClick={() => setActiveTab('watchorder')}
-            className={`flex items-center gap-2 px-4 py-2 rounded-2xl text-xs font-extrabold uppercase tracking-wider transition-all cursor-pointer ${
+            className={`px-4 py-2 rounded-[4px] text-xs font-black uppercase tracking-[0.12em] border transition-colors cursor-pointer ${
               activeTab === 'watchorder'
-                ? 'bg-[#ff4dd2] text-black shadow-[#ff4dd2]/20 shadow-md scale-105'
-                : 'bg-white/5 hover:bg-white/10 text-gray-400 hover:text-white border border-white/10'
+                ? 'bg-[#e8402a] border-[#e8402a] text-white'
+                : 'bg-[#19171b] border-[#f3e9d6]/12 text-[#c6beb3] hover:text-[#f3ede3] hover:border-[#d9a93f]/50'
             }`}
           >
-            <Layers size={13} />
-            <span>Release &amp; Watch Order ({watchOrderSteps.length})</span>
+            Release &amp; Watch Order ({watchOrderSteps.length})
           </button>
         )}
       </div>
 
-      {/* ════════════════════════════════════════════════════════════ */}
-      {/* TAB CONTENT                                                 */}
-      {/* ════════════════════════════════════════════════════════════ */}
-
+      {/* ── TAB CONTENT ── */}
       {activeTab === 'episodes' ? (
         <>
-          {/* Episode Range Tabs (for > 50 episodes) */}
+          {/* Episode Range Selector (>50 eps) */}
           {totalChunks > 1 && (
-            <div className="flex items-center gap-2 mb-5 overflow-x-auto pb-1.5 scrollbar-hide">
-              <span className="text-[11px] font-bold text-zinc-400 uppercase tracking-wider shrink-0 mr-1 hidden sm:inline">
-                Episodes:
+            <div className="flex items-center gap-1.5 mb-5 overflow-x-auto pb-1 no-scrollbar">
+              <span className="text-[11px] font-bold text-[#a8a096] uppercase tracking-wider shrink-0 mr-1 hidden sm:inline">
+                Range:
               </span>
               {Array.from({ length: totalChunks }, (_, idx) => {
                 const start = idx * CHUNK_SIZE + 1;
@@ -204,20 +201,19 @@ export default function AnimeEpisodeGuide({
                     key={idx}
                     type="button"
                     onClick={() => setSelectedRange(idx)}
-                    className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all cursor-pointer ${
+                    className={`px-3 py-1 rounded-[4px] text-xs font-bold whitespace-nowrap border transition-colors cursor-pointer ${
                       isSelected
-                        ? 'bg-[#ff4dd2] text-black shadow-md shadow-[#ff4dd2]/25 font-black'
-                        : 'bg-white/5 hover:bg-white/10 text-gray-300 border border-white/10'
+                        ? 'bg-[#d9a93f] border-[#d9a93f] text-[#121114] font-black'
+                        : 'bg-[#19171b] border-[#f3e9d6]/12 text-[#c6beb3] hover:border-[#d9a93f]/50'
                     }`}
                   >
-                    {start} - {end}
+                    {start}–{end}
                   </button>
                 );
               })}
             </div>
           )}
 
-          {/* ── LIST VIEW ── */}
           {viewMode === 'list' ? (
             <div className="flex flex-col gap-3">
               {displayedEpisodes.map((ep: any, index: number) => {
@@ -246,16 +242,16 @@ export default function AnimeEpisodeGuide({
                 return (
                   <div
                     key={epNum}
-                    className={`flex gap-3 rounded-2xl border p-3 transition-all duration-300 group ${
+                    className={`group flex gap-3.5 rounded-[6px] border p-3 transition-all duration-200 ${
                       watched
-                        ? 'border-emerald-500/30 bg-emerald-500/5'
-                        : 'border-white/8 bg-[#0a0b1a]/80 hover:border-[#ff4dd2]/30 hover:bg-[#0e0f22]'
+                        ? 'border-emerald-500/35 bg-emerald-500/[0.06]'
+                        : 'border-[#f3e9d6]/10 bg-[#19171b] hover:border-[#d9a93f]/55 hover:bg-[#1e1b22]'
                     }`}
                   >
-                    {/* Thumbnail */}
+                    {/* 16:9 Thumbnail */}
                     <Link
-                      href={`/watch/${animeId}?ep=${epNum}`}
-                      className="relative aspect-video w-36 sm:w-44 flex-shrink-0 rounded-xl overflow-hidden bg-[#121326]"
+                      href={`/watch/${watchSlug}?ep=${epNum}`}
+                      className="relative aspect-video w-36 sm:w-44 shrink-0 rounded-[4px] overflow-hidden bg-[#121114]"
                     >
                       <img
                         src={stillImage || posterFallback}
@@ -264,70 +260,68 @@ export default function AnimeEpisodeGuide({
                         onError={(e) => {
                           (e.currentTarget as HTMLImageElement).src = posterFallback;
                         }}
-                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                       />
-                      <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent" />
-                      {/* EP badge */}
-                      <span className="absolute top-1.5 left-1.5 bg-black/80 text-[#ff4dd2] text-[9px] font-black px-2 py-0.5 rounded-lg border border-[#ff4dd2]/30">
+                      <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-transparent" />
+                      <span className="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded-[2px] bg-[#121114]/90 border border-[#d9a93f]/40 text-[#d9a93f] text-[10px] font-black">
                         EP {epNum}
                       </span>
-                      {/* Runtime */}
                       {runtime && (
-                        <span className="absolute top-1.5 right-1.5 bg-black/70 text-gray-300 text-[9px] font-bold px-1.5 py-0.5 rounded-lg">
+                        <span className="absolute top-1.5 right-1.5 px-1.5 py-0.5 rounded-[2px] bg-[#121114]/85 text-[#f3ede3] text-[10px] font-bold">
                           {runtime}
                         </span>
                       )}
-                      {/* Watched overlay */}
-                      {watched && (
-                        <div className="absolute inset-0 bg-emerald-500/20 flex items-center justify-center">
-                          <CheckCircle size={20} className="text-emerald-400" />
-                        </div>
-                      )}
+                      <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity bg-black/35">
+                        <span className="w-8 h-8 rounded-full bg-[#e8402a] flex items-center justify-center shadow-lg">
+                          <Play size={13} className="text-white fill-white ml-0.5" />
+                        </span>
+                      </div>
                     </Link>
 
-                    {/* Info */}
+                    {/* Episode Details */}
                     <div className="flex-1 min-w-0 flex flex-col justify-between py-0.5">
                       <div>
                         <Link
-                          href={`/watch/${animeId}?ep=${epNum}`}
-                          className="text-sm font-bold text-white hover:text-[#ff4dd2] transition-colors line-clamp-1"
+                          href={`/watch/${watchSlug}?ep=${epNum}`}
+                          className="text-sm font-bold text-[#f3ede3] group-hover:text-[#d9a93f] transition-colors line-clamp-1"
                         >
                           {epTitle}
                         </Link>
                         {epOverview && (
-                          <p className="text-xs text-gray-400 leading-relaxed line-clamp-2 mt-1">
+                          <p className="text-xs text-[#a8a096] leading-relaxed line-clamp-2 mt-1">
                             {epOverview}
                           </p>
                         )}
                       </div>
-                      <div className="flex items-center gap-3 mt-2 text-[11px] text-gray-500 flex-wrap">
+                      <div className="flex items-center gap-3 mt-2 text-[11px] text-[#8d857b] flex-wrap">
                         {epAirDate && (
-                          <span className="flex items-center gap-1">
+                          <span className="inline-flex items-center gap-1">
                             <Calendar size={11} />
                             {epAirDate}
                           </span>
                         )}
                         {epScore && (
-                          <span className="flex items-center gap-1 text-amber-400">
-                            <Star size={11} className="fill-amber-400" />
+                          <span className="inline-flex items-center gap-1 text-[#d9a93f] font-bold">
+                            <Star size={11} className="fill-[#d9a93f]" />
                             {epScore}
                           </span>
                         )}
                       </div>
                     </div>
 
-                    {/* Mark Watched Button */}
-                    <div className="flex-shrink-0 flex items-center">
+                    {/* Mark Watched */}
+                    <div className="shrink-0 flex items-center">
                       <button
+                        type="button"
                         onClick={() => toggleWatchedEp(epNum)}
                         title={watched ? 'Mark as Unwatched' : 'Mark as Watched'}
-                        className={`flex items-center gap-1 px-2.5 py-1.5 rounded-xl border text-[10px] font-bold uppercase tracking-wider transition-all cursor-pointer ${
+                        className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[4px] border text-[10px] font-black uppercase tracking-wider transition-colors cursor-pointer ${
                           watched
-                            ? 'border-emerald-500/60 bg-emerald-500/20 text-emerald-400'
-                            : 'border-white/15 bg-white/5 text-gray-500 hover:text-white hover:bg-white/10'
+                            ? 'border-emerald-500/60 bg-emerald-500/20 text-emerald-300'
+                            : 'border-[#f3e9d6]/12 bg-[#121114] text-[#a8a096] hover:text-[#f3ede3] hover:border-[#d9a93f]/50'
                         }`}
                       >
-                        <CheckCircle size={12} />
+                        <CheckCircle2 size={12} />
                         <span className="hidden sm:inline">{watched ? 'Watched' : 'Mark'}</span>
                       </button>
                     </div>
@@ -337,7 +331,7 @@ export default function AnimeEpisodeGuide({
             </div>
           ) : (
             /* ── GRID VIEW ── */
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
               {displayedEpisodes.map((ep: any, index: number) => {
                 const epNum = ep.mal_id || selectedRange * CHUNK_SIZE + index + 1;
                 const tmdbEp = tmdbEpisodes.find((t) => t.episodeNumber === epNum);
@@ -349,15 +343,14 @@ export default function AnimeEpisodeGuide({
                 return (
                   <div key={epNum} className="relative group">
                     <Link
-                      href={`/watch/${animeId}?ep=${epNum}`}
-                      className={`flex flex-col rounded-2xl overflow-hidden border transition-all duration-300 ${
+                      href={`/watch/${watchSlug}?ep=${epNum}`}
+                      className={`flex flex-col rounded-[6px] overflow-hidden border transition-all duration-200 ${
                         watched
-                          ? 'border-emerald-500/40 bg-emerald-500/5'
-                          : 'border-white/10 bg-[#0a0b1a] hover:border-[#ff4dd2]/50'
+                          ? 'border-emerald-500/40 bg-emerald-500/[0.06]'
+                          : 'border-[#f3e9d6]/10 bg-[#19171b] hover:border-[#d9a93f]/60'
                       }`}
                     >
-                      {/* 16:9 Thumbnail */}
-                      <div className="relative aspect-video w-full overflow-hidden bg-[#121326]">
+                      <div className="relative aspect-video w-full overflow-hidden bg-[#121114]">
                         <img
                           src={stillImage || posterFallback}
                           alt={epTitle}
@@ -365,41 +358,36 @@ export default function AnimeEpisodeGuide({
                           onError={(e) => {
                             (e.currentTarget as HTMLImageElement).src = posterFallback;
                           }}
-                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                         />
-                        <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
-                        <span className="absolute top-2 left-2 bg-black/70 text-[#ff4dd2] text-[9px] font-black px-2 py-0.5 rounded-lg border border-[#ff4dd2]/30">
+                        <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-transparent" />
+                        <span className="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded-[2px] bg-[#121114]/90 border border-[#d9a93f]/40 text-[#d9a93f] text-[10px] font-black">
                           EP {epNum}
                         </span>
                         {runtime && (
-                          <span className="absolute top-2 right-2 bg-black/70 text-gray-300 text-[9px] font-bold px-1.5 py-0.5 rounded-lg">
+                          <span className="absolute top-1.5 right-1.5 px-1.5 py-0.5 rounded-[2px] bg-[#121114]/85 text-[#f3ede3] text-[10px] font-bold">
                             {runtime}
                           </span>
                         )}
-                        {watched && (
-                          <div className="absolute inset-0 bg-emerald-500/25 flex items-center justify-center">
-                            <CheckCircle size={22} className="text-emerald-400" />
-                          </div>
-                        )}
                       </div>
                       <div className="p-2.5">
-                        <p className="text-xs font-bold text-white line-clamp-1 group-hover:text-[#ff4dd2] transition-colors">
+                        <p className="text-xs font-bold text-[#f3ede3] line-clamp-1 group-hover:text-[#d9a93f] transition-colors">
                           {epTitle}
                         </p>
                       </div>
                     </Link>
 
-                    {/* Mark button overlaid */}
                     <button
+                      type="button"
                       onClick={() => toggleWatchedEp(epNum)}
-                      className={`absolute top-2 right-2 p-1 rounded-lg transition-all cursor-pointer z-10 opacity-0 group-hover:opacity-100 ${
+                      className={`absolute bottom-2 right-2 p-1 rounded-[3px] transition-opacity cursor-pointer z-10 ${
                         watched
-                          ? 'bg-emerald-500 text-black opacity-100'
-                          : 'bg-black/70 text-white'
+                          ? 'bg-emerald-500 text-[#121114] opacity-100'
+                          : 'bg-[#121114]/90 text-[#c6beb3] border border-[#f3e9d6]/15 opacity-0 group-hover:opacity-100'
                       }`}
                       title={watched ? 'Unmark' : 'Mark Watched'}
                     >
-                      <CheckCircle size={12} />
+                      <CheckCircle2 size={12} />
                     </button>
                   </div>
                 );
@@ -408,7 +396,6 @@ export default function AnimeEpisodeGuide({
           )}
         </>
       ) : (
-        /* ── WATCH ORDER TAB ── */
         <AnimeWatchOrder steps={watchOrderSteps} />
       )}
     </section>

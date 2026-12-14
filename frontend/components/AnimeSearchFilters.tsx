@@ -122,25 +122,10 @@ export default function AnimeSearchFilters({
     setSuggestionLoading(true);
     suggestionDebounceRef.current = setTimeout(async () => {
       try {
-        const res = await fetch('https://graphql.anilist.co', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            query: `
-              query ($search: String) {
-                Page(page: 1, perPage: 6) {
-                  media(search: $search, type: ANIME, isAdult: false, sort: POPULARITY_DESC) {
-                    id idMal title { english romaji } coverImage { large } format seasonYear
-                  }
-                }
-              }
-            `,
-            variables: { search: query.trim() },
-          }),
-        });
+        const res = await fetch(`/api/anime/search?q=${encodeURIComponent(query.trim())}&page=1`);
         if (!res.ok) return;
         const data = await res.json();
-        const media = data?.data?.Page?.media || [];
+        const media = (data?.media || []).slice(0, 6);
         setSuggestions(media);
         setShowSuggestions(media.length > 0);
       } catch {

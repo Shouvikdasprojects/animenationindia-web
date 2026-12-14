@@ -37,11 +37,22 @@ interface AnimeCardProps {
 function AnimeCard({ anime, priority = false, isManga = false }: AnimeCardProps) {
   const rawTitle = typeof anime.title === 'string' ? anime.title : (anime.title?.english || anime.title?.romaji || '');
   const title = toEnglishTitle(rawTitle, 'Unknown Title');
-  const linkId = anime.idMal 
-    ? anime.idMal 
+  const rawId = anime.idMal
+    ? anime.idMal
     : (typeof anime.id === 'string' && anime.id.startsWith('al-')
         ? anime.id
         : (typeof anime.id === 'number' && anime.id > 65000 ? `al-${anime.id}` : anime.id));
+  const titleSlug = title
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/(^-|-$)/g, '')
+    .slice(0, 60);
+  const slugVal = (anime as any).slug;
+  const linkId = slugVal
+    ? String(slugVal)
+    : rawId && String(rawId) !== '0'
+      ? (titleSlug ? `${titleSlug}-${rawId}` : String(rawId))
+      : titleSlug;
   const year = anime.seasonYear || (anime.startDate ? anime.startDate.year : null);
   const coverImage = anime.coverImage?.extraLarge || anime.coverImage?.large || '';
   
@@ -89,20 +100,20 @@ function AnimeCard({ anime, priority = false, isManga = false }: AnimeCardProps)
       case 'ONE-SHOT':
         return 'text-rose-400 font-extrabold';
       default:
-        return 'text-[#ff4dd2] font-bold';
+        return 'text-[#e8402a] font-bold';
     }
   };
 
-  let targetHref = `/series/${linkId}`;
+  let targetHref = `/series/anime/${linkId}`;
   if (isActuallyManga) {
     if (displayFormat === 'MANHWA') {
-      targetHref = `/read/manhwa/${linkId}`;
+      targetHref = `/manhwa/${linkId}`;
     } else if (displayFormat === 'MANHUA') {
-      targetHref = `/read/manhua/${linkId}`;
+      targetHref = `/manhua/${linkId}`;
     } else if (displayFormat === 'LIGHT NOVEL' || rawFormat.includes('NOVEL')) {
-      targetHref = `/read/novels/${linkId}`;
+      targetHref = `/novels/${linkId}`;
     } else {
-      targetHref = `/read/manga/${linkId}`;
+      targetHref = `/manga/${linkId}`;
     }
   }
 
@@ -113,7 +124,7 @@ function AnimeCard({ anime, priority = false, isManga = false }: AnimeCardProps)
       className="group relative w-full mb-4 flex flex-col bg-transparent cursor-pointer select-none touch-manipulation transition-transform duration-300 ease-out hover:-translate-y-2 hover:scale-[1.03] active:scale-[0.97]"
     >
       {/* 🖼️ Poster Image Container (7media Smooth Card Style) */}
-      <div className="relative w-full aspect-[2/3] overflow-hidden bg-[#0a0b1c] rounded-xl sm:rounded-2xl border border-white/10 group-hover:border-[#ff4dd2]/60 group-hover:shadow-[0_12px_28px_rgba(0,0,0,0.85),0_0_22px_rgba(255,77,210,0.35)] transition-all duration-300">
+      <div className="relative w-full aspect-[2/3] overflow-hidden bg-[#0a0b1c] rounded-xl sm:rounded-2xl border border-white/10 group-hover:border-[#e8402a]/60 group-hover:shadow-[0_12px_28px_rgba(0,0,0,0.85),0_0_22px_rgba(232,64,42,0.35)] transition-all duration-300">
         <img 
           src={coverImage || '/placeholder-poster.png'} 
           alt={title} 
@@ -129,11 +140,11 @@ function AnimeCard({ anime, priority = false, isManga = false }: AnimeCardProps)
         />
 
         {/* Subtle Ambient Bottom Vignette */}
-        <div className="absolute inset-0 bg-gradient-to-t from-[#050716]/80 via-transparent to-transparent opacity-40 group-hover:opacity-60 transition-opacity pointer-events-none" />
+        <div className="absolute inset-0 bg-gradient-to-t from-[#121114]/80 via-transparent to-transparent opacity-40 group-hover:opacity-60 transition-opacity pointer-events-none" />
 
         {/* Floating Custom Badge (if available or category badge) */}
         {anime.badgeText ? (
-          <div className="absolute top-2 left-2 bg-[#050716]/85 backdrop-blur-md px-2 py-0.5 text-[10px] font-black text-gray-200 uppercase tracking-wider rounded-md border border-white/15 shadow-md z-20">
+          <div className="absolute top-2 left-2 bg-[#121114]/85 backdrop-blur-md px-2 py-0.5 text-[10px] font-black text-gray-200 uppercase tracking-wider rounded-md border border-white/15 shadow-md z-20">
             {anime.badgeText}
           </div>
         ) : isActuallyManga && (displayFormat === 'MANHWA' || displayFormat === 'MANHUA' || displayFormat === 'LIGHT NOVEL') ? (
@@ -151,7 +162,7 @@ function AnimeCard({ anime, priority = false, isManga = false }: AnimeCardProps)
 
       {/* 📝 Clean Metadata & Title Below Poster */}
       <div className="mt-2.5 flex flex-col px-0.5">
-        <h3 className="text-white text-[13.5px] sm:text-[14px] font-bold line-clamp-2 leading-snug group-hover:text-[#ff4dd2] transition-colors duration-200">
+        <h3 className="text-white text-[13.5px] sm:text-[14px] font-bold line-clamp-2 leading-snug group-hover:text-[#e8402a] transition-colors duration-200">
           {title}
         </h3>
         <div className="text-[12px] text-gray-400 mt-1 flex items-center gap-1.5 font-medium">

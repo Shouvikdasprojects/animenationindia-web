@@ -39,6 +39,16 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
   const [isPlayerVisible, setIsPlayerVisible] = useState<boolean>(false);
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const playlistRef = useRef<SavedMusicTrack[]>([]);
+  const currentTrackRef = useRef<SavedMusicTrack | null>(null);
+
+  useEffect(() => {
+    playlistRef.current = playlist;
+  }, [playlist]);
+
+  useEffect(() => {
+    currentTrackRef.current = currentTrack;
+  }, [currentTrack]);
 
   // Initialize audio element
   useEffect(() => {
@@ -82,25 +92,21 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const handleAutoNext = useCallback(() => {
-    setPlaylist((prevList) => {
-      setCurrentTrack((curr) => {
-        if (!curr || prevList.length <= 1) {
-          setIsPlaying(false);
-          return curr;
-        }
-        const currentIndex = prevList.findIndex((t) => t.id === curr.id);
-        const nextIndex = (currentIndex + 1) % prevList.length;
-        const nextTrackItem = prevList[nextIndex];
+    const prevList = playlistRef.current;
+    const curr = currentTrackRef.current;
+    if (!curr || prevList.length <= 1) {
+      setIsPlaying(false);
+      return;
+    }
+    const currentIndex = prevList.findIndex((t) => t.id === curr.id);
+    const nextIndex = (currentIndex + 1) % prevList.length;
+    const nextTrackItem = prevList[nextIndex];
 
-        if (nextTrackItem && audioRef.current && nextTrackItem.previewUrl) {
-          audioRef.current.src = nextTrackItem.previewUrl;
-          audioRef.current.play().catch(() => setIsPlaying(false));
-          return nextTrackItem;
-        }
-        return curr;
-      });
-      return prevList;
-    });
+    if (nextTrackItem && audioRef.current && nextTrackItem.previewUrl) {
+      setCurrentTrack(nextTrackItem);
+      audioRef.current.src = nextTrackItem.previewUrl;
+      audioRef.current.play().catch(() => setIsPlaying(false));
+    }
   }, []);
 
   const playTrack = useCallback((track: SavedMusicTrack, playlistContext?: SavedMusicTrack[]) => {

@@ -1,123 +1,87 @@
 import { NextResponse } from 'next/server';
-import { searchOfficialMAL } from '@/lib/mal-api';
-import { fetchAniList } from '@/lib/api';
+import { dataEngine } from '@/lib/data-engine';
 
 export const dynamic = 'force-dynamic';
 
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
-  const q = searchParams.get('q') || '';
-  const page = parseInt(searchParams.get('page') || '1', 10);
-  const format = searchParams.get('format') || '';
-  const genre = searchParams.get('genre') || '';
+  const q = (searchParams.get('q') || '').trim();
+  const rawPage = parseInt(searchParams.get('page') || '1', 10);
+  const page = Number.isFinite(rawPage) && rawPage > 0 ? rawPage : 1;
+  const format = (searchParams.get('format') || '').trim();
+  const genre = (searchParams.get('genre') || '').trim();
+  const status = (searchParams.get('status') || '').trim();
+  const year = (searchParams.get('year') || '').trim();
 
-  // 1. Primary: Official MAL API v2 via Backend BFF (5-Key Load Balanced Pool)
-  if (q.trim() && !genre && !format) {
-    try {
-      const malResults = await searchOfficialMAL(q.trim(), 24);
-      if (malResults && Array.isArray(malResults) && malResults.length > 0) {
-        const media = malResults.map((anime: any) => ({
-          id: anime.id,
-          idMal: anime.id,
-          idSystem: 'mal',
-          title: {
-            english: anime.title?.english || anime.title?.romaji || anime.title,
-            romaji: anime.title?.romaji || anime.title
-          },
-          coverImage: {
-            large: anime.coverImage?.large || '/placeholder-poster.png',
-            extraLarge: anime.coverImage?.extraLarge || anime.coverImage?.large || '/placeholder-poster.png'
-          },
-          averageScore: anime.averageScore || (anime.score ? Math.round(anime.score * 10) : null),
-          format: anime.format || 'TV',
-          status: anime.status === 'finished_airing' ? 'FINISHED' : anime.status === 'currently_airing' ? 'RELEASING' : 'NOT_YET_RELEASED',
-          episodes: anime.episodes || null,
-          seasonYear: anime.seasonYear || anime.startDate?.year || null,
-          startDate: anime.startDate || null,
-          genres: anime.genres || [],
-          description: anime.synopsis || anime.description || ''
-        }));
-
-        return NextResponse.json({
-          media,
-          pageInfo: {
-            total: media.length,
-            currentPage: page,
-            lastPage: 1,
-            hasNextPage: false
-          }
-        });
-      }
-    } catch (err: any) {
-      console.warn('[Search API] MAL Official search failed, falling back to AniList:', err?.message);
-    }
-  }
-
-  // 2. Secondary: AniList GraphQL Search via Backend Proxy
   try {
-    const graphqlQuery = `
-      query ($page: Int, $perPage: Int, $search: String, $genre: String, $format: MediaFormat) {
-        Page(page: $page, perPage: $perPage) {
-          pageInfo { total currentPage lastPage hasNextPage }
-          media(search: $search, genre: $genre, format: $format, type: ANIME, countryOfOrigin: "JP", isAdult: false, sort: [SEARCH_MATCH, POPULARITY_DESC]) {
-            id
-            idMal
-            title { english romaji }
-            coverImage { extraLarge large medium }
-            averageScore
-            format
-            status
-            episodes
-            seasonYear
-            startDate { year }
-            genres
-            description
-          }
-        }
-      }
-    `;
-
-    const variables: any = {
-      page,
-      perPage: 24,
-      search: q.trim() || undefined,
-      genre: genre.trim() || undefined,
-      format: format.trim() ? format.toUpperCase() : undefined
-    };
-
-    const res = await fetchAniList(graphqlQuery, variables);
-    const media = res?.data?.Page?.media;
-    const pageInfo = res?.data?.Page?.pageInfo;
-
-    if (media && Array.isArray(media) && media.length > 0) {
-      return NextResponse.json({
-        media: media.map((anime: any) => ({
-          id: anime.id,
-          idMal: anime.idMal || anime.id,
-          idSystem: 'anilist',
-          title: anime.title,
-          coverImage: {
-            large: anime.coverImage?.large || '/placeholder-poster.png',
-            extraLarge: anime.coverImage?.extraLarge || anime.coverImage?.large || '/placeholder-poster.png'
-          },
-          averageScore: anime.averageScore,
-          format: anime.format,
-          status: anime.status,
-          episodes: anime.episodes,
-          seasonYear: anime.seasonYear || anime.startDate?.year,
-          startDate: anime.startDate,
-          genres: anime.genres || [],
-          description: anime.description || ''
-        })),
-        pageInfo: pageInfo || { total: media.length, currentPage: page, lastPage: 1, hasNextPage: false }
-      });
+    let rawItems: any[] = [];
+    if (q && !genre && !format && !status && !year) {
+      const res = await dataEngine.searchAll(q, 48);
+      const list = Array.isArray(res?.results)
+        ? res.results
+        : Array.isArray(res?.anime)
+          ? res.anime
+          : Array.isArray(res)
+            ? res
+            : [];
+      const start = (page - 1) * 24;
+      rawItems = list.slice(start, start + 24);
+    } else if (!q && !genre && !format && !status && !year) {
+      const res = await dataEngine.getTopAnime('trending', 24, page);
+      rawItems = Array.isArray(res?.franchises) ? res.franchises : Array.isArray(res) ? res : [];
+    } else {
+      const qs = new URLSearchParams();
+      if (q) qs.set('q', q);
+      if (genre) qs.set('genre', genre);
+      if (format) qs.set('format', format);
+      if (status) qs.set('status', status);
+      if (year) qs.set('year', year);
+      qs.set('page', String(page));
+      qs.set('limit', '24');
+      const res = await dataEngine.filterMedia(qs.toString());
+      rawItems = Array.isArray(res?.franchises) ? res.franchises : Array.isArray(res) ? res : [];
     }
-  } catch (err: any) {
-    console.warn('[Search API] AniList search fallback error:', err?.message);
-  }
 
-  return NextResponse.json({
-    media: [],
-    pageInfo: { total: 0, currentPage: page, lastPage: 1, hasNextPage: false }
-  });
+    const media = rawItems.map((f: any) => {
+      const tl0 = f.timeline?.[0] || {};
+      const malId = f.ids?.malId || tl0.ids?.malId || f.malId;
+      const aniId = f.ids?.aniId || tl0.ids?.aniId || f.aniId;
+      const score = f.scores?.weightedAverage || f.scores?.mal?.score || f.scores?.anilist?.score;
+      return {
+        id: malId || (aniId ? `al-${aniId}` : f.slug),
+        idMal: malId || null,
+        slug: f.slug,
+        idSystem: malId ? 'mal' : 'anilist',
+        title: {
+          english: f.titles?.primary || f.titles?.english || f.title || f.slug,
+          romaji: f.titles?.romaji || f.titles?.primary || f.slug,
+        },
+        coverImage: {
+          large: f.images?.poster || f.coverImage?.large || '/placeholder-poster.png',
+          extraLarge: f.images?.poster || f.coverImage?.extraLarge || '/placeholder-poster.png',
+        },
+        averageScore: typeof score === 'number' ? Math.round(score * 10) : null,
+        format: f.format || tl0.format || 'TV',
+        status: f.status || tl0.status || 'FINISHED',
+        episodes: f.totalEpisodes || tl0.episodes || null,
+        seasonYear: f.startYear || tl0.year || null,
+        genres: Array.isArray(f.genres) ? f.genres.map((g: any) => (typeof g === 'string' ? g : g.name)) : [],
+        description: f.overview || f.synopsis || '',
+      };
+    });
+
+    return NextResponse.json(
+      {
+        media,
+        pageInfo: {
+          total: media.length,
+          currentPage: page,
+          hasNextPage: media.length >= 24,
+        },
+      },
+      { headers: { 'Cache-Control': 'public, s-maxage=300, stale-while-revalidate=1800' } }
+    );
+  } catch (err: any) {
+    return NextResponse.json({ media: [], error: err.message }, { status: 500 });
+  }
 }

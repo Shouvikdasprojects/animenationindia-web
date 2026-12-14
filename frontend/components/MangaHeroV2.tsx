@@ -100,37 +100,36 @@ export default function MangaHeroV2({ manga, extraInfo }: MangaHeroV2Props) {
   let typeBadge = 'MANGA';
   let badgeColor = 'bg-sky-500/15 border-sky-500/30 text-sky-400';
   let countryCode = 'JP';
-  let categoryHref = '/read/manga';
+  let categoryHref = '/manga';
   let categoryLabel = 'Japanese Manga';
 
   if (isManhwa) {
     typeBadge = 'MANHWA';
     badgeColor = 'bg-emerald-500/15 border-emerald-500/30 text-emerald-400';
     countryCode = 'KR';
-    categoryHref = '/read/manhwa';
+    categoryHref = '/manhwa';
     categoryLabel = 'Korean Manhwa';
   } else if (isManhua) {
     typeBadge = 'MANHUA';
     badgeColor = 'bg-amber-500/15 border-amber-500/30 text-amber-400';
     countryCode = 'CN';
-    categoryHref = '/read/manhua';
+    categoryHref = '/manhua';
     categoryLabel = 'Chinese Manhua';
   } else if (isNovel) {
     typeBadge = 'LIGHT NOVEL';
     badgeColor = 'bg-purple-500/15 border-purple-500/30 text-purple-400';
     countryCode = 'LN';
-    categoryHref = '/read/novels';
+    categoryHref = '/novels';
     categoryLabel = 'Light Novels';
   }
 
   // ─── Dynamic Score ───
-  const anilistScore = extraInfo?.averageScore ? extraInfo.averageScore : null;
-  const malScore = manga.score ? parseFloat(String(manga.score)) : null;
-  const scoreDisplay = anilistScore
-    ? `${anilistScore}% AniList Score`
-    : malScore
-    ? `${malScore <= 10 ? malScore.toFixed(1) : (malScore / 10).toFixed(1)} MAL Score`
-    : null;
+  const rawAvg = extraInfo?.averageScore ?? manga.averageScore ?? manga.stats?.score ?? manga.score ?? null;
+  const malScore = rawAvg !== null && rawAvg !== undefined ? parseFloat(String(rawAvg)) : null;
+  const scoreDisplay =
+    malScore && !isNaN(malScore) && malScore > 0
+      ? `${(malScore > 10 ? malScore / 10 : malScore).toFixed(1)}`
+      : null;
 
   // ─── Status ───
   const rawStatus = manga.status || extraInfo?.status || 'Publishing';
@@ -140,8 +139,12 @@ export default function MangaHeroV2({ manga, extraInfo }: MangaHeroV2Props) {
 
   const chapters = manga.chapters || extraInfo?.chapters || null;
   const yearPublished =
-    manga.published?.prop?.from?.year ||
+    manga.startDate?.year ||
+    manga.releaseYear ||
+    manga.year ||
+    extraInfo?.startDate?.year ||
     extraInfo?.seasonYear ||
+    manga.published?.prop?.from?.year ||
     (manga.published?.from ? new Date(manga.published.from).getFullYear() : null);
 
   const authorName =
@@ -150,7 +153,12 @@ export default function MangaHeroV2({ manga, extraInfo }: MangaHeroV2Props) {
     null;
 
   const genres = manga.genres || (extraInfo?.genres ? extraInfo.genres.map((g: string) => ({ name: g })) : []);
-  const synopsis = manga.synopsis || extraInfo?.description || 'Read official manga, manhwa, and light novel chapters with full character profiles and franchise adaptations.';
+  const rawSynopsis = manga.synopsis || extraInfo?.description || 'Read official manga, manhwa, and light novel chapters with full character profiles and franchise adaptations.';
+  const synopsis = rawSynopsis
+    .replace(/<br\s*\/?>/gi, '\n')
+    .replace(/<[^>]+>/g, '')
+    .replace(/\s+\n/g, '\n')
+    .trim();
 
   // ─── Load Initial States from Neon PostgreSQL + LocalStorage Fallback ───
   useEffect(() => {
@@ -292,180 +300,119 @@ export default function MangaHeroV2({ manga, extraInfo }: MangaHeroV2Props) {
   };
 
   return (
-    <div className="relative w-full pt-32 lg:pt-36 pb-12 overflow-hidden">
-      {/* Dynamic Background Banner Backdrop */}
-      <div className="absolute inset-0 z-0 h-[650px] w-full overflow-hidden">
-        <img
-          src={bannerImage}
-          alt={englishTitle}
-          className="w-full h-full object-cover object-center filter blur-3xl opacity-20 scale-110"
-        />
-        <div className="absolute inset-0 bg-gradient-to-b from-[#040405]/60 via-[#040405]/90 to-[#040405]" />
-      </div>
-
-      <div className="container relative z-10 mx-auto max-w-[1500px] px-4">
-        {/* Navigation Breadcrumbs */}
-        <div className="flex items-center gap-2 text-xs font-bold text-gray-400 mb-6 flex-wrap">
-          <Link href="/read" className="hover:text-[#ff4dd2] transition-colors flex items-center gap-1.5">
-            <Layers size={13} className="text-[#ff4dd2]" />
-            <span>Reading Hub</span>
-          </Link>
-          <span className="text-gray-600">/</span>
-          <Link href={categoryHref} className={`hover:underline transition-colors font-extrabold ${
-            countryCode === 'KR' ? 'text-emerald-400' :
-            countryCode === 'CN' ? 'text-amber-400' :
-            countryCode === 'LN' ? 'text-purple-400' :
-            'text-sky-400'
-          }`}>
-            {categoryLabel}
-          </Link>
-          <span className="text-gray-600">/</span>
-          <span className="text-gray-300 truncate max-w-[200px] sm:max-w-xs">{englishTitle}</span>
+    <article className="relative w-full pb-8">
+      <div className="flex flex-col sm:flex-row items-center sm:items-start gap-6 lg:gap-8">
+        {/* ── ANIWAVES CLEAN 210x315 POSTER (No overlaid badges) ── */}
+        <div className="relative w-[180px] sm:w-[210px] flex-shrink-0">
+          <div className="relative aspect-[2/3] w-full overflow-hidden rounded-[4px] border border-[#f3e9d6]/12 shadow-[0_20px_50px_rgba(0,0,0,0.7)] bg-[#19171b]">
+            <img
+              src={posterImage}
+              alt={englishTitle}
+              className="w-full h-full object-cover"
+            />
+          </div>
         </div>
 
-        <div className="flex flex-col md:flex-row items-center md:items-start gap-8 lg:gap-12">
-          
-          {/* ── COVER POSTER ── */}
-          <div className="relative w-56 sm:w-64 md:w-72 lg:w-80 flex-shrink-0">
-            <div className="relative aspect-[2/3] w-full overflow-hidden rounded-3xl border border-white/10 shadow-[0_0_50px_rgba(0,0,0,0.8)] group">
-              <img
-                src={posterImage}
-                alt={englishTitle}
-                className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-              />
-
-              {/* Format Badge (Top-Left) */}
-              <div className={`absolute top-3 left-3 backdrop-blur-md text-[10px] font-black px-2.5 py-1 rounded-full border flex items-center gap-1.5 shadow-lg ${badgeColor}`}>
-                <span className="bg-black/40 px-1 py-0.2 rounded text-[9px] font-black">{countryCode}</span>
-                <span>{typeBadge}</span>
-              </div>
-
-              {/* Native Title Watermark (Bottom) */}
-              {nativeTitle && (
-                <div className="absolute bottom-0 inset-x-0 bg-gradient-to-t from-black/90 via-black/40 to-transparent p-3 pt-6">
-                  <p className="text-[11px] font-mono text-gray-300 font-bold truncate">
-                    {nativeTitle}
-                  </p>
-                </div>
-              )}
-            </div>
+        {/* ── ANIWAVES EDITORIAL INFO & ACTIONS ── */}
+        <div className="flex-1 flex flex-col items-center sm:items-start text-center sm:text-left min-w-0">
+          {/* Eyebrow */}
+          <div className="flex flex-wrap items-center justify-center sm:justify-start gap-1.5 mb-1.5 text-[11px] font-black uppercase tracking-[0.16em] text-[#d9a93f]">
+            <span>{typeBadge}</span>
+            <span className="text-[#a8a096]">·</span>
+            <Link href={categoryHref} className="text-[#a8a096] hover:text-[#f3ede3] transition-colors">
+              {typeBadge}
+            </Link>
+            {isPublishing && (
+              <>
+                <span className="text-[#a8a096]">·</span>
+                <span className="inline-flex items-center gap-1 text-emerald-400">
+                  <Radio size={11} className="animate-pulse" /> RELEASING
+                </span>
+              </>
+            )}
           </div>
 
-          {/* ── INFO & ACTION DETAILS ── */}
-          <div className="flex-1 flex flex-col items-center md:items-start text-center md:text-left min-w-0">
-            
-            {/* Top Badges Row */}
-            <div className="flex flex-wrap items-center justify-center md:justify-start gap-2 mb-3">
-              <span className={`text-[11px] font-black px-3 py-1 rounded-full border flex items-center gap-1.5 shadow-sm ${badgeColor}`}>
-                <span className="bg-black/30 px-1.5 py-0.2 rounded text-[9px] font-black">{countryCode}</span>
-                <span>{typeBadge}</span>
-              </span>
+          {/* Main Editorial Title */}
+          <h1 className="font-editorial text-3xl sm:text-4xl lg:text-[42px] font-black tracking-tight text-[#f3ede3] leading-[1.08] mb-2">
+            {englishTitle}
+          </h1>
 
-              <span
-                className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-bold ${
-                  isPublishing
-                    ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-400'
-                    : 'border-blue-500/30 bg-blue-500/10 text-blue-400'
-                }`}
-              >
-                {isPublishing && <Radio size={12} className="animate-pulse" />}
-                <span>{isPublishing ? 'PUBLISHING' : 'COMPLETED'}</span>
-              </span>
-
-              {scoreDisplay && (
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-500/30 bg-amber-500/10 px-3 py-1 text-[11px] font-bold text-amber-300">
-                  <Star size={11} className="fill-amber-400 text-amber-400" />
-                  <span>{scoreDisplay}</span>
+          {/* Aniwaves .detail-facts */}
+          <div className="flex flex-wrap items-center justify-center sm:justify-start gap-x-2 gap-y-1 text-xs sm:text-[13px] font-semibold text-[#d9d1c5] mb-3.5">
+            <span className={isPublishing ? 'text-emerald-400 font-bold' : 'text-[#f3ede3] font-bold'}>
+              {isPublishing ? 'RELEASING' : 'FINISHED'}
+            </span>
+            {yearPublished && (
+              <>
+                <span className="text-[#6e6760]">·</span>
+                <span>{yearPublished}</span>
+              </>
+            )}
+            {scoreDisplay && (
+              <>
+                <span className="text-[#6e6760]">·</span>
+                <span className="inline-flex items-center gap-1 text-[#f3ede3] font-bold">
+                  ★ {scoreDisplay} <span className="text-[#a8a096] font-medium">AniList</span>
                 </span>
-              )}
+              </>
+            )}
+            {chapters && (
+              <>
+                <span className="text-[#6e6760]">·</span>
+                <span>{chapters} chapters</span>
+              </>
+            )}
+          </div>
 
-              {yearPublished && (
-                <span className="inline-flex items-center gap-1 rounded-full border border-cyan-500/30 bg-cyan-500/10 px-3 py-1 text-[11px] font-bold text-cyan-300">
-                  <Calendar size={11} />
-                  <span>{yearPublished}</span>
-                </span>
-              )}
+          {/* Full Unclamped Synopsis */}
+          <p className="max-w-3xl text-xs sm:text-[13.5px] leading-[1.68] text-[#d9d1c5] whitespace-pre-line mb-4">
+            {synopsis}
+          </p>
 
-              {authorName && (
-                <span className="inline-flex items-center gap-1 rounded-full border border-purple-500/30 bg-purple-500/10 px-3 py-1 text-[11px] font-bold text-purple-300">
-                  <PenTool size={11} />
-                  <span>{authorName}</span>
-                </span>
-              )}
-
-              {chapters && (
-                <span className="inline-flex items-center gap-1 rounded-full border border-white/20 bg-white/5 px-3 py-1 text-[11px] font-bold text-gray-300">
-                  <BookOpen size={11} />
-                  <span>{chapters} Chapters</span>
-                </span>
-              )}
+          {/* Aniwaves Rectangular Genre Tags */}
+          {genres.length > 0 && (
+            <div className="flex flex-wrap items-center justify-center sm:justify-start gap-1.5 mb-5">
+              {genres.slice(0, 8).map((g: any, i: number) => {
+                const name = typeof g === 'string' ? g : g.name;
+                return (
+                  <Link
+                    key={`${name}-${i}`}
+                    href={`${categoryHref}/popular?genre=${encodeURIComponent(name)}`}
+                    className="bg-[#19171b] hover:bg-[#211e23] text-[#d9d1c5] hover:text-[#f3ede3] text-[11px] font-semibold px-3 py-1 rounded-[4px] border border-[#f3e9d6]/15 hover:border-[#d9a93f]/50 transition-colors"
+                  >
+                    {name}
+                  </Link>
+                );
+              })}
             </div>
+          )}
 
-            {/* Subheader: Native • Romaji */}
-            {(nativeTitle || romajiTitle) && (
-              <p className="text-xs sm:text-sm text-[#ff4dd2] font-bold mb-2 flex flex-wrap items-center justify-center md:justify-start gap-1.5 font-mono">
-                {nativeTitle && <span>{nativeTitle}</span>}
-                {nativeTitle && romajiTitle && <span className="text-zinc-500">•</span>}
-                {romajiTitle && romajiTitle !== englishTitle && <span className="text-zinc-400">{romajiTitle}</span>}
-              </p>
-            )}
+          {/* Action Bar */}
+          <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2.5 w-full">
+            {/* 1. Primary Aniwaves Red CTA: Where to read */}
+            <button
+              onClick={scrollToChapters}
+              className="h-[44px] inline-flex items-center gap-2 bg-[#e8402a] hover:bg-[#bf2f1c] text-white font-bold px-5 rounded-[6px] text-xs sm:text-[13px] tracking-wide transition-colors cursor-pointer"
+            >
+              <span>Where to read</span>
+            </button>
 
-            {/* Main Title */}
-            <h1 className="text-2xl sm:text-4xl md:text-5xl lg:text-6xl font-black uppercase tracking-tight text-white drop-shadow-[0_8px_30px_rgba(0,0,0,0.8)] leading-[1.05] mb-3">
-              {englishTitle}
-            </h1>
+            {/* 2. Add to Reading List (Watchlist) */}
+            <WatchlistDropdown
+              animeId={mangaId}
+              title={englishTitle}
+              image={posterImage}
+              type={isNovel ? 'Novel' : isManhwa ? 'Manhwa' : 'Manga'}
+            />
 
-            {/* Genre Pills */}
-            {genres.length > 0 && (
-              <div className="flex flex-wrap items-center justify-center md:justify-start gap-1.5 mb-4">
-                {genres.slice(0, 8).map((g: any, i: number) => {
-                  const name = typeof g === 'string' ? g : g.name;
-                  return (
-                    <span
-                      key={`${name}-${i}`}
-                      className="bg-white/5 text-gray-300 text-[11px] font-bold px-3 py-1 rounded-full border border-white/10 cursor-default select-none"
-                    >
-                      {name}
-                    </span>
-                  );
-                })}
-              </div>
-            )}
-
-            {/* Synopsis */}
-            <p className="max-w-3xl text-xs sm:text-sm leading-relaxed text-zinc-300 line-clamp-3 mb-6">
-              {synopsis}
-            </p>
-
-            {/* Action Bar (8 Buttons) */}
-            <div className="flex flex-wrap items-center justify-center md:justify-start gap-2.5 w-full">
-              
-              {/* 1. Read Chapters */}
-              <button
-                onClick={scrollToChapters}
-                className="flex items-center gap-2 bg-[#ff4dd2] hover:bg-[#ff7be0] text-black font-black px-6 py-3 rounded-2xl text-xs uppercase tracking-wider shadow-lg shadow-[#ff4dd2]/30 transition-all active:scale-95 cursor-pointer"
-              >
-                <BookOpen size={16} />
-                <span>Read Chapters</span>
-              </button>
-
-              {/* 2. Add to Reading List (Watchlist) */}
-              <WatchlistDropdown
-                animeId={mangaId}
-                title={englishTitle}
-                image={posterImage}
-                type={isNovel ? 'Novel' : isManhwa ? 'Manhwa' : 'Manga'}
-              />
-
-              {/* 3. Add to Custom Folder */}
-              <button
-                onClick={() => setIsListModalOpen(true)}
-                className="flex items-center gap-2 bg-white/5 hover:bg-white/10 border border-white/10 hover:border-white/20 text-white font-bold px-4 py-3 rounded-2xl text-xs uppercase tracking-wider transition-all cursor-pointer active:scale-95"
-              >
-                <ListPlus size={15} className="text-[#ff4dd2]" />
-                <span className="hidden sm:inline">Add to Folder</span>
-                <span className="sm:hidden">Folder</span>
-              </button>
+            {/* 3. Add to Custom Folder */}
+            <button
+              onClick={() => setIsListModalOpen(true)}
+              className="h-[44px] flex items-center gap-2 bg-[#19171b] hover:bg-[#211e23] border border-[#f3e9d6]/15 text-[#d9d1c5] hover:text-white font-bold px-3.5 rounded-[6px] text-xs transition-all cursor-pointer"
+            >
+              <ListPlus size={15} className="text-[#d9a93f]" />
+              <span className="hidden sm:inline">Folder</span>
+            </button>
 
               {/* 4. Mark as Read Toggle */}
               <button
@@ -529,11 +476,22 @@ export default function MangaHeroV2({ manga, extraInfo }: MangaHeroV2Props) {
                 <Star size={15} className={userRating ? 'fill-amber-400 text-amber-400' : 'text-amber-400'} />
                 <span>{userRating ? `${userRating}/10` : 'Rate'}</span>
               </button>
+
+              {/* 9. AniList External Link (Aniwaves Parity) */}
+              {(extraInfo?.id || manga?.idAnilist || manga?.anilistId) && (
+                <a
+                  href={`https://anilist.co/manga/${extraInfo?.id || manga?.idAnilist || manga?.anilistId}/`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 px-4 py-3 rounded-2xl border border-white/10 bg-white/5 hover:bg-white/10 text-xs font-bold uppercase tracking-wider text-gray-300 hover:text-white transition-all"
+                >
+                  <span>AniList ↗</span>
+                </a>
+              )}
             </div>
 
           </div>
         </div>
-      </div>
 
       {/* Modals */}
       <RatingModal
@@ -557,6 +515,6 @@ export default function MangaHeroV2({ manga, extraInfo }: MangaHeroV2Props) {
           score: malScore ?? undefined,
         }}
       />
-    </div>
+    </article>
   );
 }

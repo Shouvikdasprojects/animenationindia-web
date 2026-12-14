@@ -15,25 +15,12 @@ const ADMIN_EMAILS = [
   'animenationindia.support@gmail.com',
 ];
 
-const SERVER_BACKEND_URL = process.env.NEXT_PUBLIC_BACKEND_URL || (process.env.NODE_ENV === 'development' ? 'http://localhost:5050' : 'https://animenationindia.onrender.com');
-const ADMIN_PASSCODE = process.env.ADMIN_PASSCODE || 'ani2026admin';
+const SERVER_BACKEND_URL = process.env.NEXT_PUBLIC_ANINEXUS_URL || 'https://ani-nexus.onrender.com';
+const ADMIN_PASSCODE = process.env.ADMIN_PASSCODE || '';
 
-export async function verifyIsAdmin(passcodeOverride?: string): Promise<{ isAdmin: boolean; user?: any }> {
+export async function verifyIsAdmin(): Promise<{ isAdmin: boolean; user?: any }> {
   try {
-    // 1. Passcode override check
-    if (passcodeOverride && passcodeOverride === ADMIN_PASSCODE) {
-      return {
-        isAdmin: true,
-        user: {
-          id: 'admin_master_override',
-          name: 'Master Admin (Passcode)',
-          email: 'shouvikdaswork@gmail.com',
-          role: 'admin',
-        },
-      };
-    }
-
-    // 2. Resolve Auth User (via Better Auth & Token cookies)
+    // 1. Resolve Auth User (via Better Auth & Token cookies)
     const authUser = await resolveAuthUser();
     if (authUser?.id) {
       const email = (authUser.email || '').toLowerCase();
@@ -89,7 +76,7 @@ export async function getAdminStats() {
     // Fetch Article count from backend
     let articleCount = 0;
     try {
-      const artRes = await fetch(`${SERVER_BACKEND_URL}/api/articles?limit=1`, { cache: 'no-store' });
+      const artRes = await fetch(`${SERVER_BACKEND_URL}/api/v1/articles?limit=1`, { cache: 'no-store' });
       if (artRes.ok) {
         const artData = await artRes.json();
         articleCount = artData?.pagination?.total || (Array.isArray(artData?.data) ? artData.data.length : 0);
@@ -107,7 +94,7 @@ export async function getAdminStats() {
         totalBroadcasts: Number(broadcastsCountRes?.val || 0),
         totalArticles: articleCount,
         databaseStatus: 'Healthy (Neon PostgreSQL)',
-        uptime: process.uptime(),
+        uptime: typeof process !== 'undefined' && typeof process.uptime === 'function' ? process.uptime() : 0,
       },
     };
   } catch (err: any) {

@@ -14,9 +14,10 @@ export default function BackButton() {
     setMounted(true);
   }, []);
 
-  // Hide the back button on the Home page, Splash page, or Auth page if desired.
-  // We'll hide it on '/' and '/home'.
-  if (!mounted || pathname === "/" || pathname === "/home") return null;
+  const hiddenRoutes = new Set(["/", "/home", "/anime", "/manga", "/manhwa", "/manhua", "/novels", "/webnovels", "/news", "/articles", "/schedule", "/search", "/simulcast", "/dubbed", "/genres", "/studios", "/awards", "/trailers"]);
+  const isReadingSection = /^\/(manga|manhwa|manhua|novels|webnovels|characters|staff|series\/anime|new|studios|genres)(\/|$)/i.test(pathname);
+  const isAnimeCategory = /^\/anime\/(latest|airing|upcoming|popular|trending|top-rated|completed|favourites)\/?$/i.test(pathname);
+  if (!mounted || hiddenRoutes.has(pathname) || isReadingSection || isAnimeCategory) return null;
 
   return (
     <AnimatePresence>

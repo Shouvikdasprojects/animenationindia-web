@@ -1,5 +1,7 @@
 'use client';
 
+import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, Film, ExternalLink } from 'lucide-react';
 
@@ -11,11 +13,31 @@ interface TrailerModalProps {
 }
 
 export default function TrailerModal({ isOpen, onClose, youtubeId, title }: TrailerModalProps) {
-  if (!isOpen || !youtubeId) return null;
+  const [mounted, setMounted] = useState(false);
 
-  return (
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [isOpen, onClose]);
+
+  if (!mounted || !isOpen || !youtubeId) return null;
+
+  return createPortal(
     <AnimatePresence>
-      <div className="fixed inset-0 z-[300] flex items-center justify-center p-4 sm:p-6 md:p-10">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={`${title} Official Trailer`}
+        className="fixed inset-0 z-[300] flex items-center justify-center p-4 sm:p-6 md:p-10"
+      >
         {/* Backdrop */}
         <motion.div
           initial={{ opacity: 0 }}
@@ -44,7 +66,9 @@ export default function TrailerModal({ isOpen, onClose, youtubeId, title }: Trai
               </h3>
             </div>
             <button
+              type="button"
               onClick={onClose}
+              aria-label="Close trailer"
               className="p-2 rounded-xl bg-white/5 hover:bg-white/15 text-gray-400 hover:text-white transition-colors cursor-pointer"
             >
               <X size={18} />
@@ -65,7 +89,7 @@ export default function TrailerModal({ isOpen, onClose, youtubeId, title }: Trai
 
           {/* Footer */}
           <div className="flex items-center justify-between px-6 py-3 text-xs text-gray-400 bg-white/5 border-t border-white/5">
-            <span>Powered by YouTube & TMDB 4K Video Pipeline</span>
+            <span>Official Trailer • Anime Nation India</span>
             <a
               href={`https://www.youtube.com/watch?v=${youtubeId}`}
               target="_blank"
@@ -78,6 +102,7 @@ export default function TrailerModal({ isOpen, onClose, youtubeId, title }: Trai
           </div>
         </motion.div>
       </div>
-    </AnimatePresence>
+    </AnimatePresence>,
+    document.body
   );
 }

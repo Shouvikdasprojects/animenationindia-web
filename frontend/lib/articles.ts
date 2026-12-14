@@ -1,4 +1,5 @@
 import { BACKEND_URL } from './config';
+import { dataEngine } from './data-engine';
 
 export interface ArticleItem {
   _id: string;
@@ -50,55 +51,40 @@ export interface ArticleQuery {
  */
 export async function getArticles(query: ArticleQuery = {}): Promise<ArticleItem[]> {
   try {
-    const params = new URLSearchParams();
-    if (query.category && query.category !== 'All') params.set('category', query.category);
-    if (query.search) params.set('search', query.search);
-    if (query.featured) params.set('featured', 'true');
-    if (query.page) params.set('page', String(query.page));
-    if (query.limit) params.set('limit', String(query.limit));
-
-    const qs = params.toString() ? `?${params.toString()}` : '';
-    const res = await fetch(`${BACKEND_URL}/api/articles${qs}`, {
-      next: { revalidate: 120 }, // 2-minute cache for fast response
-      headers: {
-        'Accept': 'application/json',
-      },
-    });
-
-    if (!res.ok) {
-      console.error(`[getArticles] HTTP ${res.status} from backend`);
-      return [];
+    const res = await dataEngine.getArticles(query.limit || 30);
+    const list: any[] = Array.isArray(res?.articles) ? res.articles : Array.isArray(res?.items) ? res.items : Array.isArray(res) ? res : [];
+    const mapped: ArticleItem[] = list.map((a: any, idx: number) => ({
+      _id: String(a._id || a.slug || idx),
+      title: a.title || 'Editorial Feature',
+      slug: a.slug || String(a._id || idx),
+      snippet: (a.summary || a.content || '').replace(/<[^>]+>/g, '').slice(0, 220),
+      content: a.content || a.summary || '',
+      coverImage: a.imageUrl || a.image || '/ani-logo.png',
+      category: a.category || 'Features',
+      tags: Array.isArray(a.tags) ? a.tags : ['Anime'],
+      author: a.author || a.source || 'Anime Nation India',
+      views: Number(a.views || 0),
+      featured: Boolean(a.featured),
+      publishedAt: a.publishedAt || a.createdAt || new Date().toISOString(),
+    }));
+    if (query.search) {
+      const q = query.search.toLowerCase();
+      return mapped.filter((m) => m.title.toLowerCase().includes(q) || m.snippet.toLowerCase().includes(q));
     }
-
-    const data: ArticlesResponse = await res.json();
-    return data.success && Array.isArray(data.data) ? data.data : [];
+    return mapped;
   } catch (error) {
     console.error('[getArticles] Failed to fetch articles:', error);
     return [];
   }
 }
 
-/**
- * Fetch a single custom article by slug and automatically increment views
- */
 export async function getArticleBySlug(slug: string): Promise<{ article: ArticleItem | null; related: ArticleItem[] }> {
   try {
-    const res = await fetch(`${BACKEND_URL}/api/articles/${encodeURIComponent(slug.toLowerCase())}`, {
-      next: { revalidate: 60 }, // 1-minute cache
-      headers: {
-        'Accept': 'application/json',
-      },
-    });
-
-    if (!res.ok) {
-      return { article: null, related: [] };
-    }
-
-    const data: SingleArticleResponse = await res.json();
-    return {
-      article: data.data || null,
-      related: data.related || [],
-    };
+    const all = await getArticles({ limit: 50 });
+    const target = slug.toLowerCase();
+    const article = all.find((a) => a.slug.toLowerCase() === target) || null;
+    const related = all.filter((a) => a.slug.toLowerCase() !== target).slice(0, 4);
+    return { article, related };
   } catch (error) {
     console.error(`[getArticleBySlug] Failed to fetch slug "${slug}":`, error);
     return { article: null, related: [] };

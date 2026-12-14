@@ -23,7 +23,7 @@ export default function MangaChapterGuide({
     let isMounted = true;
     setLoading(true);
 
-    getMangaDexChapters(title, 100)
+    getMangaDexChapters(typeof mangaId === 'string' && !/^\d+$/.test(mangaId) ? mangaId : title, 100)
       .then((data) => {
         if (!isMounted) return;
         if (data && data.length > 0) {
@@ -80,7 +80,7 @@ export default function MangaChapterGuide({
               )}
             </h2>
             <p className="text-xs text-gray-400 mt-0.5">
-              Read online directly via MangaDex & official reader feeds
+              Official licensed reading sources &amp; verified chapter directory
             </p>
           </div>
         </div>
@@ -104,19 +104,17 @@ export default function MangaChapterGuide({
       {loading ? (
         <div className="py-16 text-center text-gray-400 flex flex-col items-center justify-center gap-3">
           <Loader2 size={24} className="animate-spin text-[#ff4dd2]" />
-          <p className="text-xs">Fetching verified chapters from MangaDex...</p>
+          <p className="text-xs">Loading verified chapter directory...</p>
         </div>
       ) : filteredChapters.length === 0 ? (
         <div className="bg-[#0a0b1a] border border-white/10 rounded-2xl p-8 text-center">
-          <p className="text-sm font-bold text-gray-400 mb-2">No chapters found for this title.</p>
-          <p className="text-xs text-gray-500 mb-4">Official licensing may restrict public chapter feeds.</p>
+          <p className="text-sm font-bold text-gray-400 mb-2">No chapters listed for this title yet.</p>
+          <p className="text-xs text-gray-500 mb-4">Official licensing may require reading directly on the publisher&apos;s official platform.</p>
           <a
-            href={`https://mangadex.org/title?q=${encodeURIComponent(title)}`}
-            target="_blank"
-            rel="noopener noreferrer"
+            href="/manga"
             className="inline-flex items-center gap-1.5 bg-white/5 hover:bg-white/10 border border-white/10 text-white font-bold text-xs px-4 py-2 rounded-xl transition-all"
           >
-            Search on MangaDex <ArrowUpRight size={14} />
+            Browse Manga Vault <ArrowUpRight size={14} />
           </a>
         </div>
       ) : (

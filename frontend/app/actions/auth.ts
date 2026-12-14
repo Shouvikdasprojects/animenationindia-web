@@ -85,7 +85,11 @@ const ADMIN_EMAILS = [
 ];
 
 function generate6DigitOtp(): string {
-  return Math.floor(100000 + Math.random() * 900000).toString();
+  return crypto.randomInt(100000, 1000000).toString();
+}
+
+function generateSecureToken(prefix = 'tok'): string {
+  return `${prefix}_${crypto.randomUUID().replace(/-/g, '')}`;
 }
 
 function hashPassword(password: string): string {
@@ -113,7 +117,7 @@ export async function sendOtpEmail({
 
     // Store new OTP in verification table
     await db.insert(verification).values({
-      id: `otp_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
+      id: `otp_${crypto.randomUUID().slice(0, 12)}`,
       identifier,
       value: otp,
       expiresAt,
@@ -271,7 +275,7 @@ export async function verifySignupOtpAndCreateUser({
     // 4. Create Account record with hashed password if provided
     if (password) {
       await db.insert(account).values({
-        id: `acc_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
+        id: `acc_${crypto.randomUUID().slice(0, 12)}`,
         accountId: cleanEmail,
         providerId: 'credential',
         userId,
@@ -299,7 +303,7 @@ export async function verifySignupOtpAndCreateUser({
     }
 
     // 6. Generate Session Token
-    const sessionToken = `tok_${Date.now()}_${Math.random().toString(36).substring(2, 12)}`;
+    const sessionToken = `tok_${crypto.randomBytes(24).toString('hex')}`;
     await db.insert(session).values({
       id: `sess_${Date.now()}`,
       token: sessionToken,
@@ -356,19 +360,20 @@ export async function passwordLogin({
 
     const u = users[0];
 
-    // 2. Verify Password
+    // 2. Verify Password (never bypass when password is missing)
     const accounts = await db.select().from(account).where(eq(account.userId, u.id)).limit(1);
-    if (accounts.length > 0 && accounts[0].password) {
-      const hashed = hashPassword(password);
-      if (accounts[0].password !== hashed) {
-        return { success: false, error: 'Invalid password. Please check and try again or reset password.' };
-      }
+    if (accounts.length === 0 || !accounts[0].password) {
+      return { success: false, error: 'Password login not configured for this account. Please use OTP or reset your password.' };
+    }
+    const hashed = hashPassword(password);
+    if (accounts[0].password !== hashed) {
+      return { success: false, error: 'Invalid password. Please check and try again or reset password.' };
     }
 
     // 3. Issue Session Token
-    const sessionToken = `tok_${Date.now()}_${Math.random().toString(36).substring(2, 12)}`;
+    const sessionToken = generateSecureToken('tok');
     await db.insert(session).values({
-      id: `sess_${Date.now()}`,
+      id: generateSecureToken('sess'),
       token: sessionToken,
       userId: u.id,
       expiresAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
@@ -472,7 +477,7 @@ export async function verifyLoginOtpAndAuthenticate({
     const u = users[0];
 
     // Create session token
-    const sessionToken = `tok_${Date.now()}_${Math.random().toString(36).substring(2, 12)}`;
+    const sessionToken = `tok_${crypto.randomBytes(24).toString('hex')}`;
     await db.insert(session).values({
       id: `sess_${Date.now()}`,
       token: sessionToken,
@@ -628,7 +633,7 @@ export async function verifyOtpAndResetPassword({
     }
 
     // Direct Login (No 2FA active on account)
-    const sessionToken = `tok_${Date.now()}_${Math.random().toString(36).substring(2, 12)}`;
+    const sessionToken = `tok_${crypto.randomBytes(24).toString('hex')}`;
     await db.insert(session).values({
       id: `sess_${Date.now()}`,
       token: sessionToken,
@@ -760,13 +765,14 @@ export async function passwordLoginStep1({
     }
     const u = users[0];
 
-    // Verify password
+    // Verify password (never bypass when password is missing)
     const accounts = await db.select().from(account).where(eq(account.userId, u.id)).limit(1);
-    if (accounts.length > 0 && accounts[0].password) {
-      const hashed = hashPassword(password);
-      if (accounts[0].password !== hashed) {
-        return { success: false, error: 'Invalid password. Please check and try again or reset password.' };
-      }
+    if (accounts.length === 0 || !accounts[0].password) {
+      return { success: false, error: 'Password login not configured for this account. Please use OTP or reset your password.' };
+    }
+    const hashed = hashPassword(password);
+    if (accounts[0].password !== hashed) {
+      return { success: false, error: 'Invalid password. Please check and try again or reset password.' };
     }
 
     // Check 2FA
@@ -781,9 +787,9 @@ export async function passwordLoginStep1({
     }
 
     // No 2FA — create session directly
-    const sessionToken = `tok_${Date.now()}_${Math.random().toString(36).substring(2, 12)}`;
+    const sessionToken = generateSecureToken('tok');
     await db.insert(session).values({
-      id: `sess_${Date.now()}`,
+      id: generateSecureToken('sess'),
       token: sessionToken,
       userId: u.id,
       expiresAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
@@ -852,7 +858,7 @@ export async function verifyTwoFactorAndLogin({
     }
     if (!otpRes.success) return otpRes;
 
-    const sessionToken = `tok_${Date.now()}_${Math.random().toString(36).substring(2, 12)}`;
+    const sessionToken = `tok_${crypto.randomBytes(24).toString('hex')}`;
     await db.insert(session).values({
       id: `sess_${Date.now()}`,
       token: sessionToken,
@@ -909,13 +915,13 @@ export async function verifyBackupCodeAndLogin({
     }
 
     // Replace used code with a new one (out of 8)
-    const newCode = `ANI-${Math.floor(1000 + Math.random() * 9000)}-${Math.floor(1000 + Math.random() * 9000)}`;
+    const newCode = `ANI-${crypto.randomInt(1000, 10000)}-${crypto.randomInt(1000, 10000)}`;
     codes[codeIndex] = newCode;
     await db.update(userTwoFactor)
       .set({ backupCodes: JSON.stringify(codes), updatedAt: new Date() })
       .where(eq(userTwoFactor.id, tfaRecords[0].id));
 
-    const sessionToken = `tok_${Date.now()}_${Math.random().toString(36).substring(2, 12)}`;
+    const sessionToken = `tok_${crypto.randomBytes(24).toString('hex')}`;
     await db.insert(session).values({
       id: `sess_${Date.now()}`,
       token: sessionToken,
@@ -992,7 +998,7 @@ export async function otpLoginVerifyAndAuthenticate({
       return { success: true, requires2fa: true, twoFactorEmail: tfaCheck.deliveryEmail || cleanEmail };
     }
 
-    const sessionToken = `tok_${Date.now()}_${Math.random().toString(36).substring(2, 12)}`;
+    const sessionToken = `tok_${crypto.randomBytes(24).toString('hex')}`;
     await db.insert(session).values({
       id: `sess_${Date.now()}`,
       token: sessionToken,

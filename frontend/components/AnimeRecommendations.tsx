@@ -54,17 +54,28 @@ export default function AnimeRecommendations({
   };
 
   const getHref = (rec: any) => {
-    const isManga = rec.type === 'MANGA' || rec.format === 'MANGA' || rec.format === 'NOVEL' || rec.format === 'ONE_SHOT';
-    const id = rec.idMal || rec.id || rec.mal_id;
+    const fmt = (rec.format || '').toUpperCase();
+    const typ = (rec.type || '').toUpperCase();
+    const isManga =
+      typ === 'MANGA' ||
+      typ === 'MANHWA' ||
+      typ === 'MANHUA' ||
+      typ === 'NOVEL' ||
+      fmt === 'MANGA' ||
+      fmt === 'MANHWA' ||
+      fmt === 'MANHUA' ||
+      fmt === 'NOVEL' ||
+      fmt === 'LIGHT NOVEL' ||
+      fmt === 'ONE_SHOT';
+    const id = rec.slug || rec.idMal || rec.id || rec.mal_id;
     if (isManga) {
       const country = (rec.countryOfOrigin || '').toUpperCase();
-      const fmt = (rec.format || '').toUpperCase();
-      if (country === 'KR' || fmt === 'MANHWA') return `/read/manhwa/${id}`;
-      if (country === 'CN' || fmt === 'MANHUA') return `/read/manhua/${id}`;
-      if (fmt === 'NOVEL' || fmt === 'LIGHT NOVEL') return `/read/novels/${id}`;
-      return `/read/manga/${id}`;
+      if (country === 'KR' || fmt === 'MANHWA' || typ === 'MANHWA') return `/manhwa/${id}`;
+      if (country === 'CN' || fmt === 'MANHUA' || typ === 'MANHUA') return `/manhua/${id}`;
+      if (fmt === 'NOVEL' || fmt === 'LIGHT NOVEL' || typ === 'NOVEL') return `/novels/${id}`;
+      return `/manga/${id}`;
     }
-    return `/series/${id}`;
+    return `/series/anime/${id}`;
   };
 
   const getFormat = (rec: any) => {
@@ -100,7 +111,7 @@ export default function AnimeRecommendations({
             <Link
               key={rec.id ?? rec.idMal ?? idx}
               href={getHref(rec)}
-              className="group flex flex-col overflow-hidden rounded-2xl border border-white/10 bg-[#0a0b1a]/80 hover:border-[#ff4dd2]/50 hover:-translate-y-1 transition-all duration-300"
+              className="group flex flex-col overflow-hidden rounded-[6px] border border-[#f3e9d6]/12 bg-[#19171b] hover:border-[#d9a93f]/70 hover:-translate-y-1.5 transition-all duration-300 shadow-lg"
             >
               {/* Poster */}
               <div className="relative w-full aspect-[2/3] bg-white/5">
@@ -117,9 +128,9 @@ export default function AnimeRecommendations({
                 <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent" />
 
                 {/* Score Badge */}
-                {score && (
-                  <span className="absolute top-1.5 right-1.5 bg-amber-500/80 text-black text-[9px] font-black px-1.5 py-0.5 rounded-lg leading-none">
-                    * {score}%
+                {score && Number(score) > 0 && (
+                  <span className="absolute top-1.5 right-1.5 bg-amber-500/85 text-black text-[9px] font-black px-1.5 py-0.5 rounded-lg leading-none">
+                    ★ {(Number(score) > 10 ? Number(score) / 10 : Number(score)).toFixed(1)}
                   </span>
                 )}
               </div>

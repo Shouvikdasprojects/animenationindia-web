@@ -33,14 +33,14 @@ export default function MangaFranchiseUniverse({
           const entry = rel.entry?.[0] || rel.node || rel;
           const relType = rel.relationType || rel.relation || 'ADAPTATION';
           const isAnime = relType.toUpperCase().includes('ADAPTATION') || entry.type?.toLowerCase() === 'anime';
-          const id = entry.mal_id || entry.id;
+          const id = entry.slug || entry.mal_id || entry.id;
           const country = (entry.countryOfOrigin || '').toUpperCase();
           const fmt = (entry.format || '').toUpperCase();
-          let readingHref = `/read/manga/${id}`;
-          if (country === 'KR' || fmt === 'MANHWA') readingHref = `/read/manhwa/${id}`;
-          else if (country === 'CN' || fmt === 'MANHUA') readingHref = `/read/manhua/${id}`;
-          else if (fmt === 'NOVEL' || fmt === 'LIGHT NOVEL') readingHref = `/read/novels/${id}`;
-          const href = isAnime ? `/series/${id}` : readingHref;
+          let readingHref = `/manga/${id}`;
+          if (country === 'KR' || fmt === 'MANHWA') readingHref = `/manhwa/${id}`;
+          else if (country === 'CN' || fmt === 'MANHUA') readingHref = `/manhua/${id}`;
+          else if (fmt === 'NOVEL' || fmt === 'LIGHT NOVEL') readingHref = `/novels/${id}`;
+          const href = isAnime ? `/series/anime/${id}` : readingHref;
           const title = entry.name || entry.title?.english || entry.title?.romaji || 'Related Title';
           const cover =
             entry.images?.webp?.large_image_url ||

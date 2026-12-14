@@ -102,13 +102,14 @@ export async function requestAccountDeletionOtp({
       return { success: false, error: 'Email does not match your account email. You must use your account login email.' };
     }
 
-    // ✅ Verify password against DB
+    // ✅ Verify password against DB (never bypass if password is missing)
     const accs = await db.select().from(account).where(eq(account.userId, sessionUser.id)).limit(1);
-    if (accs.length > 0 && accs[0].password) {
-      const hashedInput = crypto.createHash('sha256').update(password).digest('hex');
-      if (accs[0].password !== hashedInput) {
-        return { success: false, error: 'Incorrect password. Account deletion requires your correct account password.' };
-      }
+    if (accs.length === 0 || !accs[0].password) {
+      return { success: false, error: 'Password not configured for this account.' };
+    }
+    const hashedInput = crypto.createHash('sha256').update(password).digest('hex');
+    if (accs[0].password !== hashedInput) {
+      return { success: false, error: 'Incorrect password. Account deletion requires your correct account password.' };
     }
 
     // ✅ Send OTP to the account email only (no alternate email allowed)
@@ -182,7 +183,10 @@ export async function changeUserPassword({
 
     // Check existing account
     const accs = await db.select().from(account).where(eq(account.userId, sessionUser.id)).limit(1);
-    if (accs.length > 0 && accs[0].password && currentPassword) {
+    if (accs.length > 0 && accs[0].password) {
+      if (!currentPassword) {
+        return { success: false, error: 'Current password is required.' };
+      }
       const hashedCurrent = crypto.createHash('sha256').update(currentPassword).digest('hex');
       if (accs[0].password !== hashedCurrent) {
         return { success: false, error: 'Current password does not match.' };
@@ -192,7 +196,7 @@ export async function changeUserPassword({
       await db.update(account).set({ password: hashedNew, updatedAt: new Date() }).where(eq(account.id, accs[0].id));
     } else {
       await db.insert(account).values({
-        id: `acc_${Date.now()}`,
+        id: `acc_${crypto.randomUUID().slice(0, 12)}`,
         accountId: sessionUser.email || 'user',
         providerId: 'credential',
         userId: sessionUser.id,

@@ -2,27 +2,14 @@
 
 import { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
-import { Search, X, Loader2, Star, Sparkles, ArrowRight } from 'lucide-react';
+import { Search, X, Loader2, Star, Sparkles, ArrowRight, BookOpen, User, Newspaper, Film } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { searchAnimeAniList } from '../lib/api';
-import { toEnglishTitle } from '../lib/titleCleaner';
 
-interface SearchResultItem {
-  id: number;
-  idMal: number | null;
-  title: {
-    english: string | null;
-    romaji: string;
-  };
-  coverImage: {
-    extraLarge?: string;
-    large: string;
-  };
-  averageScore: number | null;
-  format: string | null;
-  status: string | null;
-  episodes?: number | null;
-  seasonYear?: number | null;
+interface UnifiedResult {
+  anime: any[];
+  manga: any[];
+  characters: any[];
+  news: any[];
 }
 
 interface GlobalSearchModalProps {
@@ -33,24 +20,22 @@ interface GlobalSearchModalProps {
 export default function GlobalSearchModal({ isOpen, onClose }: GlobalSearchModalProps) {
   const router = useRouter();
   const [query, setQuery] = useState('');
-  const [results, setResults] = useState<SearchResultItem[]>([]);
+  const [data, setData] = useState<UnifiedResult>({ anime: [], manga: [], characters: [], news: [] });
+  const [activeTab, setActiveTab] = useState<'all' | 'anime' | 'manga' | 'characters' | 'news'>('all');
   const [loading, setLoading] = useState(false);
-  const [selectedIndex, setSelectedIndex] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
   const debounceTimer = useRef<NodeJS.Timeout | null>(null);
 
-  // Auto focus input on open
   useEffect(() => {
     if (isOpen) {
       setTimeout(() => inputRef.current?.focus(), 50);
-      setSelectedIndex(0);
     } else {
       setQuery('');
-      setResults([]);
+      setData({ anime: [], manga: [], characters: [], news: [] });
+      setActiveTab('all');
     }
   }, [isOpen]);
 
-  // Global keyboard shortcut: Ctrl+K or Cmd+K or Escape
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
@@ -65,10 +50,9 @@ export default function GlobalSearchModal({ isOpen, onClose }: GlobalSearchModal
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isOpen, onClose]);
 
-  // Live search debounced fetch
   useEffect(() => {
     if (!query.trim()) {
-      setResults([]);
+      setData({ anime: [], manga: [], characters: [], news: [] });
       setLoading(false);
       return;
     }
@@ -78,188 +62,232 @@ export default function GlobalSearchModal({ isOpen, onClose }: GlobalSearchModal
 
     debounceTimer.current = setTimeout(async () => {
       try {
-        const pageData = await searchAnimeAniList(query.trim(), 1);
-        const list = (pageData?.media || []).slice(0, 8);
-        setResults(list);
-        setSelectedIndex(0);
+        const res = await fetch(`/api/search/unified?q=${encodeURIComponent(query.trim())}`);
+        if (res.ok) {
+          const json = await res.json();
+          setData({
+            anime: json.anime || [],
+            manga: json.manga || [],
+            characters: json.characters || [],
+            news: json.news || [],
+          });
+        }
       } catch (err) {
-        console.error('Search error:', err);
+        console.error('Unified search failed:', err);
       } finally {
         setLoading(false);
       }
-    }, 200);
+    }, 300);
 
     return () => {
       if (debounceTimer.current) clearTimeout(debounceTimer.current);
     };
   }, [query]);
 
-  // Handle Keyboard Arrows Navigation & Enter Selection
-  const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === 'ArrowDown') {
-      e.preventDefault();
-      setSelectedIndex((prev) => (results.length > 0 ? (prev + 1) % results.length : 0));
-    } else if (e.key === 'ArrowUp') {
-      e.preventDefault();
-      setSelectedIndex((prev) => (results.length > 0 ? (prev - 1 + results.length) % results.length : 0));
-    } else if (e.key === 'Enter') {
-      e.preventDefault();
-      if (results.length > 0 && results[selectedIndex]) {
-        const selected = results[selectedIndex];
-        const targetId = selected.idMal || selected.id;
-        onClose();
-        router.push(`/series/${targetId}`);
-      } else if (query.trim()) {
-        onClose();
-        router.push(`/search?q=${encodeURIComponent(query.trim())}`);
-      }
-    }
+  const navigateTo = (href: string) => {
+    onClose();
+    router.push(href);
   };
 
-  const getFormatBadge = (fmt?: string | null) => {
-    const f = (fmt || 'TV').toUpperCase();
-    if (f === 'MOVIE') return 'bg-amber-500/20 text-amber-300 border border-amber-500/40';
-    if (f === 'MANGA') return 'bg-purple-500/20 text-purple-300 border border-purple-500/40';
-    if (f === 'OVA' || f === 'SPECIAL') return 'bg-sky-500/20 text-sky-300 border border-sky-500/40';
-    return 'bg-[#ff4dd2]/20 text-[#ff4dd2] border border-[#ff4dd2]/40';
-  };
+  const totalCount =
+    data.anime.length + data.manga.length + data.characters.length + data.news.length;
+
+  const showAnime = activeTab === 'all' || activeTab === 'anime';
+  const showManga = activeTab === 'all' || activeTab === 'manga';
+  const showChars = activeTab === 'all' || activeTab === 'characters';
+  const showNews = activeTab === 'all' || activeTab === 'news';
 
   return (
     <AnimatePresence>
       {isOpen && (
-        <div className="fixed inset-0 z-[200] flex items-start justify-center pt-16 sm:pt-24 px-4">
-          
-          {/* Backdrop */}
+        <div className="fixed inset-0 z-[100] flex items-start justify-center pt-16 sm:pt-24 px-4">
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={onClose}
-            className="fixed inset-0 bg-black/80 backdrop-blur-md"
+            className="fixed inset-0 bg-[#050716]/85 backdrop-blur-md"
           />
 
-          {/* Search Card Modal */}
           <motion.div
-            initial={{ opacity: 0, scale: 0.96, y: -20 }}
+            initial={{ opacity: 0, scale: 0.96, y: -10 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.96, y: -20 }}
-            transition={{ duration: 0.2 }}
-            className="relative w-full max-w-2xl bg-[#0c0d1e] border border-[#ff4dd2]/40 rounded-3xl shadow-[0_20px_70px_rgba(0,0,0,0.9)] overflow-hidden z-10 flex flex-col"
+            exit={{ opacity: 0, scale: 0.96, y: -10 }}
+            transition={{ duration: 0.18 }}
+            className="relative w-full max-w-3xl bg-[#0d0e1c] border border-white/15 rounded-2xl shadow-[0_24px_80px_rgba(0,0,0,0.9)] overflow-hidden"
           >
-            {/* 🔍 Search Input Bar */}
-            <div className="flex items-center gap-3.5 px-6 py-4.5 border-b border-white/10 bg-white/5">
-              <Search size={22} className="text-[#ff4dd2] shrink-0" />
+            <div className="flex items-center gap-3 px-4 py-3.5 border-b border-white/10">
+              <Search size={20} className="text-[#ff4dd2] shrink-0" />
               <input
                 ref={inputRef}
                 type="text"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                onKeyDown={handleKeyDown}
-                placeholder="Search anime by title, character, or studio..."
-                className="w-full bg-transparent text-white text-base md:text-lg font-bold placeholder-gray-500 outline-none"
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && query.trim()) {
+                    navigateTo(`/search?q=${encodeURIComponent(query.trim())}`);
+                  }
+                }}
+                placeholder="Search Anime, Manga, Manhwa, Novels, Characters, News..."
+                className="w-full bg-transparent text-white placeholder-gray-400 text-sm sm:text-base outline-none"
               />
-              {loading && <Loader2 size={20} className="animate-spin text-[#ff4dd2] shrink-0" />}
-              {query && !loading && (
-                <button onClick={() => setQuery('')} className="text-gray-400 hover:text-white cursor-pointer">
+              {loading ? (
+                <Loader2 size={18} className="text-[#ff4dd2] animate-spin shrink-0" />
+              ) : query ? (
+                <button onClick={() => setQuery('')} className="text-gray-400 hover:text-white">
                   <X size={18} />
                 </button>
-              )}
+              ) : null}
             </div>
 
-            {/* 📋 Live Results List */}
-            <div className="max-h-[420px] overflow-y-auto custom-scrollbar p-2">
-              {results.length > 0 ? (
-                <div className="flex flex-col gap-1">
-                  {results.map((item, idx) => {
-                    const isSelected = selectedIndex === idx;
-                    const title = toEnglishTitle(item.title.english || item.title.romaji, 'Anime Title');
-                    const targetId = item.idMal || item.id;
-                    const cover = item.coverImage.extraLarge || item.coverImage.large || '/placeholder-poster.png';
+            {query.trim() && (
+              <div className="flex items-center gap-2 px-4 py-2 border-b border-white/5 overflow-x-auto text-xs">
+                {(
+                  [
+                    { id: 'all', label: `All (${totalCount})` },
+                    { id: 'anime', label: `Anime (${data.anime.length})` },
+                    { id: 'manga', label: `Manga & Novels (${data.manga.length})` },
+                    { id: 'characters', label: `Characters (${data.characters.length})` },
+                    { id: 'news', label: `News (${data.news.length})` },
+                  ] as const
+                ).map((t) => (
+                  <button
+                    key={t.id}
+                    onClick={() => setActiveTab(t.id)}
+                    className={`px-3 py-1 rounded-full font-semibold whitespace-nowrap transition-colors ${
+                      activeTab === t.id
+                        ? 'bg-[#ff4dd2] text-white'
+                        : 'bg-white/5 text-gray-400 hover:text-white'
+                    }`}
+                  >
+                    {t.label}
+                  </button>
+                ))}
+              </div>
+            )}
 
-                    return (
-                      <div
-                        key={item.id}
-                        onMouseEnter={() => setSelectedIndex(idx)}
-                        onClick={() => {
-                          onClose();
-                          router.push(`/series/${targetId}`);
-                        }}
-                        className={`flex items-center justify-between p-3 rounded-2xl cursor-pointer transition-all ${
-                          isSelected
-                            ? 'bg-[#ff4dd2]/20 border border-[#ff4dd2]/60 shadow-[0_4px_20px_rgba(255,77,210,0.2)]'
-                            : 'hover:bg-white/5 border border-transparent'
-                        }`}
-                      >
-                        <div className="flex items-center gap-3.5 min-w-0 pr-3">
-                          <div className="w-12 h-16 rounded-xl overflow-hidden bg-black shrink-0 border border-white/10">
-                            <img src={cover} alt={title} className="w-full h-full object-cover" />
-                          </div>
-                          <div className="min-w-0">
-                            <div className="flex items-center gap-2 mb-1">
-                              <span className={`text-[9px] font-black uppercase px-2 py-0.5 rounded ${getFormatBadge(item.format)}`}>
-                                {item.format || 'TV'}
-                              </span>
-                              {item.averageScore && (
-                                <span className="text-[10px] text-amber-400 font-extrabold flex items-center gap-0.5">
-                                  <Star size={11} className="fill-amber-400" /> {(item.averageScore / 10).toFixed(1)}
-                                </span>
-                              )}
-                              {item.seasonYear && (
-                                <span className="text-[10px] text-gray-400 font-semibold">
-                                  {item.seasonYear}
-                                </span>
-                              )}
-                            </div>
-                            <p className={`text-sm font-extrabold truncate ${isSelected ? 'text-white' : 'text-gray-200'}`}>
-                              {title}
-                            </p>
-                          </div>
-                        </div>
-
-                        <div className="shrink-0 pr-2">
-                          <ArrowRight size={16} className={`transition-transform ${isSelected ? 'text-[#ff4dd2] translate-x-1' : 'text-gray-600'}`} />
-                        </div>
-                      </div>
-                    );
-                  })}
+            <div className="max-h-[65vh] overflow-y-auto p-3 space-y-4">
+              {!query.trim() ? (
+                <div className="py-10 text-center text-gray-400 text-sm">
+                  <Sparkles size={24} className="mx-auto mb-2 text-[#ff4dd2]" />
+                  Search 14,500+ Anime, 106,000+ Manga &amp; Novels, 181,000+ Characters &amp; News
                 </div>
-              ) : query.trim() && !loading ? (
-                <div className="py-12 text-center text-gray-400">
-                  <p className="text-sm font-bold text-gray-300">No instant results for &quot;{query}&quot;</p>
-                  <p className="text-xs text-gray-500 mt-1">Press Enter to search all database filters</p>
+              ) : !loading && totalCount === 0 ? (
+                <div className="py-10 text-center text-gray-400 text-sm">
+                  No results found for &quot;{query}&quot;
                 </div>
               ) : (
-                <div className="py-8 px-6 text-center text-gray-400">
-                  <div className="flex items-center justify-center gap-2 text-xs font-bold text-gray-400 mb-2">
-                    <Sparkles size={14} className="text-[#ff4dd2]" /> Quick Navigation
-                  </div>
-                  <p className="text-xs text-gray-500">
-                    Type any title to instantly find anime, seasons, movies, and manga.
-                  </p>
-                </div>
+                <>
+                  {showAnime && data.anime.length > 0 && (
+                    <div>
+                      <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-gray-400 px-2 mb-2">
+                        <Film size={13} className="text-[#ff4dd2]" /> Anime
+                      </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        {data.anime.slice(0, activeTab === 'anime' ? 12 : 4).map((item) => (
+                          <button
+                            key={`a-${item.id}`}
+                            onClick={() => navigateTo(item.href)}
+                            className="flex items-center gap-3 p-2 rounded-xl hover:bg-white/5 text-left transition-colors"
+                          >
+                            <img src={item.poster} alt={item.title} className="w-10 h-14 rounded-lg object-cover shrink-0 bg-black/40" />
+                            <div className="min-w-0">
+                              <p className="text-sm font-semibold text-white truncate">{item.title}</p>
+                              <p className="text-xs text-gray-400 flex items-center gap-2">
+                                <span>{item.format}</span>
+                                {item.score && (
+                                  <span className="text-amber-400 flex items-center gap-0.5">
+                                    <Star size={10} className="fill-amber-400" /> {Number(item.score).toFixed(1)}
+                                  </span>
+                                )}
+                              </p>
+                            </div>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {showManga && data.manga.length > 0 && (
+                    <div>
+                      <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-gray-400 px-2 mb-2">
+                        <BookOpen size={13} className="text-sky-400" /> Manga, Manhwa &amp; Novels
+                      </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        {data.manga.slice(0, activeTab === 'manga' ? 12 : 4).map((item) => (
+                          <button
+                            key={`m-${item.id}`}
+                            onClick={() => navigateTo(item.href)}
+                            className="flex items-center gap-3 p-2 rounded-xl hover:bg-white/5 text-left transition-colors"
+                          >
+                            <img src={item.poster} alt={item.title} className="w-10 h-14 rounded-lg object-cover shrink-0 bg-black/40" />
+                            <div className="min-w-0">
+                              <p className="text-sm font-semibold text-white truncate">{item.title}</p>
+                              <p className="text-xs text-sky-400">{item.format}</p>
+                            </div>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {showChars && data.characters.length > 0 && (
+                    <div>
+                      <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-gray-400 px-2 mb-2">
+                        <User size={13} className="text-emerald-400" /> Characters
+                      </div>
+                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                        {data.characters.slice(0, activeTab === 'characters' ? 8 : 4).map((c) => (
+                          <button
+                            key={`c-${c.id}`}
+                            onClick={() => navigateTo(c.href)}
+                            className="flex items-center gap-2 p-2 rounded-xl hover:bg-white/5 text-left transition-colors"
+                          >
+                            <img src={c.image} alt={c.name} className="w-9 h-9 rounded-full object-cover shrink-0 bg-black/40" />
+                            <p className="text-xs font-semibold text-white truncate">{c.name}</p>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {showNews && data.news.length > 0 && (
+                    <div>
+                      <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-gray-400 px-2 mb-2">
+                        <Newspaper size={13} className="text-amber-400" /> News &amp; Articles
+                      </div>
+                      <div className="space-y-1">
+                        {data.news.slice(0, activeTab === 'news' ? 6 : 3).map((n) => (
+                          <button
+                            key={`n-${n.id}`}
+                            onClick={() => navigateTo(n.href)}
+                            className="w-full flex items-center gap-3 p-2 rounded-xl hover:bg-white/5 text-left transition-colors"
+                          >
+                            <img src={n.image} alt={n.title} className="w-14 h-9 rounded object-cover shrink-0 bg-black/40" />
+                            <div className="min-w-0">
+                              <p className="text-xs font-semibold text-white line-clamp-1">{n.title}</p>
+                              <p className="text-[11px] text-gray-400">{n.date}</p>
+                            </div>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </>
               )}
             </div>
 
-            {/* Footer Shortcuts Info */}
-            <div className="px-6 py-3 border-t border-white/10 bg-black/40 flex items-center justify-between text-[11px] text-gray-400 font-semibold">
-              <div className="flex items-center gap-3">
-                <span>↑↓ Navigate</span>
-                <span>↵ Open</span>
-                <span>Esc Close</span>
-              </div>
-              {query.trim() && (
+            {query.trim() && (
+              <div className="border-t border-white/10 px-4 py-2.5 flex items-center justify-between text-xs text-gray-400">
+                <span>Press Enter for full search page</span>
                 <button
-                  onClick={() => {
-                    onClose();
-                    router.push(`/search?q=${encodeURIComponent(query.trim())}`);
-                  }}
-                  className="text-[#ff4dd2] hover:underline font-bold cursor-pointer"
+                  onClick={() => navigateTo(`/search?q=${encodeURIComponent(query.trim())}`)}
+                  className="inline-flex items-center gap-1 text-[#ff4dd2] font-semibold hover:underline"
                 >
-                  View full search results →
+                  View all results <ArrowRight size={13} />
                 </button>
-              )}
-            </div>
-
+              </div>
+            )}
           </motion.div>
         </div>
       )}

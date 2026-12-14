@@ -2,17 +2,15 @@
 
 import { db } from '@/lib/db';
 import { notifications } from '@/lib/db/schema';
-import { auth } from '@/lib/auth';
-import { headers } from 'next/headers';
-import { eq, or, isNull, desc } from 'drizzle-orm';
+import { resolveAuthUser } from '@/app/actions/auth';
+import { eq, or, isNull, desc, and } from 'drizzle-orm';
 
 export async function getUserNotifications() {
   try {
-    const session = await auth.api.getSession({ headers: await headers() });
-    const userId = session?.user?.id;
+    const authUser = await resolveAuthUser();
+    const userId = authUser?.id;
 
     let query = db.select().from(notifications);
-
     if (userId) {
       query = query.where(or(isNull(notifications.userId), eq(notifications.userId, userId))) as any;
     } else {
@@ -20,7 +18,6 @@ export async function getUserNotifications() {
     }
 
     const rows = await query.orderBy(desc(notifications.createdAt)).limit(30);
-
     return {
       success: true,
       notifications: rows.map((r) => ({
@@ -41,7 +38,14 @@ export async function getUserNotifications() {
 
 export async function markNotificationAsRead(notifId: string) {
   try {
-    await db.update(notifications).set({ isRead: true }).where(eq(notifications.id, notifId));
+    const authUser = await resolveAuthUser();
+    if (!authUser?.id) {
+      return { success: false, error: 'Unauthorized' };
+    }
+    await db
+      .update(notifications)
+      .set({ isRead: true })
+      .where(and(eq(notifications.id, notifId), eq(notifications.userId, authUser.id)));
     return { success: true };
   } catch (err: any) {
     console.error('Error marking notification as read:', err);

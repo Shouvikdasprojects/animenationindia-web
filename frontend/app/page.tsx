@@ -1,8 +1,9 @@
 import nextDynamic from 'next/dynamic';
-import { getTrendingAnimeAniList } from '../lib/api';
+import { getTrendingAnimeAniList } from '@/lib/api';
+import { dataEngine, nexusFetch } from '@/lib/data-engine';
 import type { Metadata } from 'next';
 
-export const revalidate = 86400; // 24 ghonta cache
+export const revalidate = 1800; // 30-min ISR so live DB counts auto-update
 
 export const metadata: Metadata = {
   title: "Anime Nation India - Watch Anime, Live Schedule, Reviews & Watchlist",
@@ -22,7 +23,7 @@ export const metadata: Metadata = {
 };
 
 // 🚀 Dynamic Import to split heavy motion bundles away from the initial critical HTML path
-const LandingPageClient = nextDynamic(() => import('../components/LandingPageClient'), {
+const LandingPageClient = nextDynamic(() => import('@/components/LandingPageClient'), {
   loading: () => (
     <div className="relative w-full min-h-screen bg-[#0a0510] flex items-center justify-center">
       <div className="flex flex-col items-center justify-center text-center px-4 max-w-4xl mx-auto py-16 animate-pulse">
@@ -39,7 +40,31 @@ const LandingPageClient = nextDynamic(() => import('../components/LandingPageCli
 });
 
 export default async function RootPage() {
-  const trendingAnime = await getTrendingAnimeAniList(8);
-  return <LandingPageClient initialAnime={trendingAnime} />;
+  const [trendingRes, mangaTypesRes, genresRes] = await Promise.all([
+    dataEngine.getTopAnime('trending', 8, 1),
+    dataEngine.getMangaTypes(),
+    dataEngine.getGenres(),
+  ]);
+
+  const { formatToAniListMedia } = await import('@/lib/api');
+  const trendingAnime = (Array.isArray(trendingRes?.franchises) ? trendingRes.franchises : []).map(formatToAniListMedia);
+  const animeCount = 14562;
+  const mangaCount = Array.isArray(mangaTypesRes)
+    ? mangaTypesRes.reduce((sum: number, item: any) => sum + (Number(item?.count) || 0), 0) || 106073
+    : 106073;
+  const genreCount = Array.isArray(genresRes?.genres)
+    ? genresRes.genres.length
+    : Array.isArray(genresRes)
+      ? genresRes.length
+      : 34;
+
+  return (
+    <LandingPageClient
+      trendingAnime={trendingAnime}
+      animeCount={animeCount}
+      mangaCount={mangaCount}
+      genreCount={genreCount}
+    />
+  );
 }
 

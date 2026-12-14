@@ -63,7 +63,7 @@ export default function NextEpisodeCountdown({ nextAiring, variant = 'card' }: N
     return (
       <div className="inline-flex items-center gap-2 bg-emerald-500/15 border border-emerald-500/30 px-3.5 py-1.5 rounded-xl text-xs font-bold text-emerald-300">
         <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping" />
-        <span>Episode {nextAiring.episode} is now streaming!</span>
+        <span>Episode {nextAiring.episode} has aired!</span>
       </div>
     );
   }

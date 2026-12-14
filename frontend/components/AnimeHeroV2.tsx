@@ -97,10 +97,16 @@ export default function AnimeHeroV2({ anime, extraInfo, characters = [], tmdbDat
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
+  const pickStr = (v: any, fallback = ''): string => {
+    if (typeof v === 'string') return v;
+    if (v && typeof v === 'object') return String(v.english || v.romaji || v.native || fallback);
+    return fallback;
+  };
   const animeId = anime.mal_id || anime.id || extraInfo?.idMal || extraInfo?.id;
-  const englishTitle = anime.title_english || extraInfo?.title?.english || anime.title || 'Unknown Title';
-  const romajiTitle = anime.title || extraInfo?.title?.romaji || '';
-  const japaneseTitle = anime.title_japanese || extraInfo?.title?.native || '';
+  const watchSlug = anime.slug || animeId;
+  const englishTitle = pickStr(anime.title_english) || pickStr(extraInfo?.title?.english) || pickStr(anime.title) || 'Unknown Title';
+  const romajiTitle = pickStr(anime.title?.romaji ? anime.title.romaji : anime.title) || pickStr(extraInfo?.title?.romaji) || '';
+  const japaneseTitle = pickStr(anime.title_japanese) || pickStr(anime.title?.native) || pickStr(extraInfo?.title?.native) || '';
 
   const posterImage =
     anime.images?.webp?.large_image_url ||
@@ -115,13 +121,13 @@ export default function AnimeHeroV2({ anime, extraInfo, characters = [], tmdbDat
     anime.images?.jpg?.large_image_url ||
     null;
 
-  // ─── Dynamic Score (prefer AniList % else MAL /10) ───
+  // ─── Dynamic Score (Consensus Score from Anime Nation India DB) ───
   const anilistScore = extraInfo?.averageScore ? extraInfo.averageScore : null;
   const malScore = anime.score ? parseFloat(String(anime.score)) : null;
   const scoreDisplay = anilistScore
-    ? `${anilistScore}% AniList Score`
+    ? `${anilistScore}% Consensus Score`
     : malScore
-    ? `${malScore} MAL Score`
+    ? `${malScore} Community Score`
     : null;
 
   const format = anime.type || extraInfo?.format || 'TV';
@@ -324,7 +330,7 @@ export default function AnimeHeroV2({ anime, extraInfo, characters = [], tmdbDat
         <nav className="text-gray-400 text-xs mb-5 flex items-center gap-2 drop-shadow-md pl-10 sm:pl-12 lg:pl-0">
           <Link href="/" className="hover:text-[#ff4dd2] transition-colors">Home</Link>
           <span>/</span>
-          <Link href="/browse" className="hover:text-[#ff4dd2] transition-colors">Anime</Link>
+          <Link href="/anime" className="hover:text-[#d9a93f] transition-colors">Anime</Link>
           <span>/</span>
           <span className="text-gray-200 truncate max-w-[280px] sm:max-w-md">{englishTitle}</span>
         </nav>
@@ -366,7 +372,7 @@ export default function AnimeHeroV2({ anime, extraInfo, characters = [], tmdbDat
 
               {/* Play overlay on hover */}
               <Link
-                href={`/watch/${animeId}?ep=1`}
+                href={`/watch/${watchSlug}?ep=1`}
                 className="absolute inset-0 flex items-center justify-center bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity duration-300 backdrop-blur-[1px]"
               >
                 <div className="w-14 h-14 rounded-full bg-[#ff4dd2] text-black flex items-center justify-center shadow-xl shadow-[#ff4dd2]/40 transform group-hover:scale-110 transition-transform">
@@ -474,7 +480,7 @@ export default function AnimeHeroV2({ anime, extraInfo, characters = [], tmdbDat
                   return (
                     <Link
                       key={`${genreName}-${i}`}
-                      href={`/browse/all?genre=${encodeURIComponent(genreName)}`}
+                      href={`/anime/popular?genre=${encodeURIComponent(genreName)}`}
                       className="bg-white/5 hover:bg-[#ff4dd2]/20 text-gray-300 hover:text-[#ff4dd2] text-[11px] font-bold px-3 py-1 rounded-full border border-white/10 hover:border-[#ff4dd2]/40 transition-all duration-200 active:scale-95 shadow-sm"
                     >
                       {genreName}
@@ -496,7 +502,7 @@ export default function AnimeHeroV2({ anime, extraInfo, characters = [], tmdbDat
 
               {/* 1. Watch Now (Primary) */}
               <Link
-                href={`/watch/${animeId}?ep=1`}
+                href={`/watch/${watchSlug}?ep=1`}
                 className="flex items-center gap-2 bg-[#ff4dd2] hover:bg-[#ff7be0] text-black font-black px-6 py-3 rounded-2xl text-xs uppercase tracking-wider shadow-lg shadow-[#ff4dd2]/30 transition-all duration-300 active:scale-95"
               >
                 <Play size={16} className="fill-black" />

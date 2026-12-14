@@ -323,7 +323,7 @@ export default function AnimeOverviewTab({
                   >
                     {/* Character Column */}
                     <Link
-                      href={charId ? `/character/${charId}` : '#'}
+                      href={charId ? `/characters/${charId}` : '#'}
                       className="flex items-center gap-3 min-w-0 flex-1 group/char"
                     >
                       <div className="w-12 h-12 rounded-xl overflow-hidden flex-shrink-0 border border-white/10 bg-[#121326] group-hover/char:border-[#ff4dd2]/50 transition-colors">

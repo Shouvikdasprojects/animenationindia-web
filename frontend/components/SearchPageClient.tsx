@@ -50,7 +50,6 @@ interface AnimeMedia {
 interface PageInfo { total: number; currentPage: number; lastPage: number; hasNextPage: boolean; }
 
 // ─── Constants ───────────────────────────────────────────────────────────────
-const ANILIST = 'https://graphql.anilist.co';
 const FORMATS = ['TV', 'MOVIE', 'OVA', 'ONA', 'SPECIAL', 'MUSIC'];
 const STATUSES = [
   { label: 'Airing', value: 'RELEASING' },
@@ -85,46 +84,26 @@ function formatBadgeColor(f: string | null) {
   }
 }
 
-// ─── AniList API (With /api/anime/search Resilient Fallback) ───────────────────
-async function anilistFetch(query: string, variables: Record<string, unknown> = {}) {
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 3500);
-  try {
-    const res = await fetch(ANILIST, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ query, variables }),
-      signal: controller.signal,
-    });
-    if (res.ok) {
-      const json = await res.json();
-      if (!json.errors && json.data) {
-        return json.data;
-      }
-    }
-  } catch {
-    // AniList unreachable / disabled -> Fallback to internal server-side search handler
-  } finally {
-    clearTimeout(timeout);
-  }
-
-  // 2. Resilient Internal API Fallback (/api/anime/search)
+// ─── AniNexus Internal Search Handler (/api/anime/search) ───────────────────
+async function anilistFetch(_query: string, variables: Record<string, unknown> = {}) {
   try {
     const params = new URLSearchParams();
     if (variables.search) params.set('q', String(variables.search));
     if (variables.page) params.set('page', String(variables.page));
     if (variables.format) params.set('format', String(variables.format));
+    if (variables.status) params.set('status', String(variables.status));
+    if (variables.seasonYear) params.set('year', String(variables.seasonYear));
     if (variables.genres && Array.isArray(variables.genres) && variables.genres.length > 0) {
       params.set('genre', variables.genres.join(','));
     }
 
-    const fallbackRes = await fetch(`/api/anime/search?${params.toString()}`);
-    if (fallbackRes.ok) {
-      const fallbackJson = await fallbackRes.json();
+    const res = await fetch(`/api/anime/search?${params.toString()}`);
+    if (res.ok) {
+      const json = await res.json();
       return {
         Page: {
-          pageInfo: fallbackJson.pageInfo || { total: 0, currentPage: 1, lastPage: 1, hasNextPage: false },
-          media: fallbackJson.media || []
+          pageInfo: json.pageInfo || { total: 0, currentPage: 1, lastPage: 1, hasNextPage: false },
+          media: json.media || []
         }
       };
     }
@@ -248,13 +227,13 @@ function ResultCard({ anime, priority = false, index = 0 }: { anime: AnimeMedia;
   );
 
   const getCardHref = () => {
-    if (!isManga) return `/series/${linkId}`;
+    if (!isManga) return `/series/anime/${linkId}`;
     const country = ((anime as any).countryOfOrigin || '').toUpperCase();
     const fmt = (anime.format || '').toUpperCase();
-    if (country === 'KR' || fmt === 'MANHWA') return `/read/manhwa/${linkId}`;
-    if (country === 'CN' || fmt === 'MANHUA') return `/read/manhua/${linkId}`;
-    if (fmt === 'NOVEL' || fmt === 'LIGHT NOVEL') return `/read/novels/${linkId}`;
-    return `/read/manga/${linkId}`;
+    if (country === 'KR' || fmt === 'MANHWA') return `/manhwa/${linkId}`;
+    if (country === 'CN' || fmt === 'MANHUA') return `/manhua/${linkId}`;
+    if (fmt === 'NOVEL' || fmt === 'LIGHT NOVEL') return `/novels/${linkId}`;
+    return `/manga/${linkId}`;
   };
 
   return (
@@ -581,7 +560,7 @@ export default function SearchPageClient({ initialQuery, initialGenres, initialF
         setShowSugg(false);
         setActiveSugg(-1);
         inputRef.current?.blur();
-        router.push(`/series/${linkId}`);
+        router.push(`/series/anime/${linkId}`);
       } else {
         onSubmit(e);
       }
@@ -785,7 +764,7 @@ export default function SearchPageClient({ initialQuery, initialGenres, initialF
                         return (
                           <Link
                             key={a.id}
-                            href={`/series/${linkId}`}
+                            href={`/series/anime/${linkId}`}
                             onClick={() => {
                               if (isLoggedIn) addRecentSearch(displayTitle);
                               setShowSugg(false);

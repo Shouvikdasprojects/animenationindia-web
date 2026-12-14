@@ -21,7 +21,7 @@ export default function MobileBottomNav() {
   const navItems = [
     { name: 'Home', path: '/home', icon: Home, matchRoot: true },
     { name: 'My List', path: '/my-list', icon: Bookmark },
-    { name: 'Browse', path: '/browse/all', icon: Grid, activePrefix: '/browse' },
+    { name: 'Browse', path: '/anime/popular', icon: Grid, activePrefix: '/anime' },
     { name: 'Simulcasts', path: '/simulcast', icon: CalendarDays },
     { name: 'Account', path: '/profile', icon: User },
   ];

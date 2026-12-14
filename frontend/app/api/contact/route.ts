@@ -27,6 +27,15 @@ function checkRateLimit(ip: string, limit = 5, windowMs = 15 * 60 * 1000): { all
   return { allowed: true };
 }
 
+function escapeHtml(str: string): string {
+  return str
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
 export async function POST(request: Request) {
   try {
     const clientIp = request.headers.get('x-forwarded-for') || request.headers.get('x-real-ip') || '127.0.0.1';
@@ -67,6 +76,11 @@ export async function POST(request: Request) {
     const supportDestination = process.env.SUPPORT_EMAIL || 'animenationindia.support@gmail.com';
     const emailSubject = subject?.trim() ? `[Support Desk] ${subject.trim()}` : `[Support Desk] New message from ${name.trim()}`;
     
+    const safeName = escapeHtml(name.trim());
+    const safeEmail = escapeHtml(email.trim());
+    const safeSubject = escapeHtml(subject?.trim() || 'General Inquiry');
+    const safeMessage = escapeHtml(message.trim());
+
     const formattedHtml = `
       <div style="font-family: Arial, sans-serif; background-color: #0d0d12; color: #ffffff; padding: 24px; border-radius: 12px; border: 1px solid #ff2a5f33;">
         <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 20px;">
@@ -75,18 +89,32 @@ export async function POST(request: Request) {
         </div>
         <p style="color: #94a3b8; font-size: 14px; margin-bottom: 16px;">You received a new inquiry from the website contact/feedback portal:</p>
         <div style="background: #16161e; padding: 16px; border-radius: 8px; border-left: 4px solid #ff2a5f; margin-bottom: 20px;">
-          <p style="margin: 4px 0; font-size: 14px;"><strong style="color: #e2e8f0;">Sender Name:</strong> <span style="color: #38bdf8;">${name.trim()}</span></p>
-          <p style="margin: 4px 0; font-size: 14px;"><strong style="color: #e2e8f0;">Sender Email:</strong> <a href="mailto:${email.trim()}" style="color: #38bdf8; text-decoration: none;">${email.trim()}</a></p>
-          <p style="margin: 4px 0; font-size: 14px;"><strong style="color: #e2e8f0;">Subject:</strong> <span style="color: #f1f5f9;">${subject?.trim() || 'General Inquiry'}</span></p>
+          <p style="margin: 4px 0; font-size: 14px;"><strong style="color: #e2e8f0;">Sender Name:</strong> <span style="color: #38bdf8;">${safeName}</span></p>
+          <p style="margin: 4px 0; font-size: 14px;"><strong style="color: #e2e8f0;">Sender Email:</strong> <a href="mailto:${safeEmail}" style="color: #38bdf8; text-decoration: none;">${safeEmail}</a></p>
+          <p style="margin: 4px 0; font-size: 14px;"><strong style="color: #e2e8f0;">Subject:</strong> <span style="color: #f1f5f9;">${safeSubject}</span></p>
         </div>
         <div style="background: #1a1a24; padding: 18px; border-radius: 8px; margin-bottom: 20px; line-height: 1.6; color: #f8fafc; font-size: 15px; white-space: pre-wrap;">
-${message.trim()}
+${safeMessage}
         </div>
         <div style="border-top: 1px solid #27273a; padding-top: 14px; font-size: 12px; color: #64748b;">
           💡 <em>Tip: You can simply click <strong>"Reply"</strong> in your Gmail client to reply directly to ${name.trim()} (${email.trim()}).</em>
         </div>
       </div>
     `;
+
+    const { db } = await import('@/lib/db');
+    const { contactMessages } = await import('@/lib/db/schema');
+    await db
+      .insert(contactMessages)
+      .values({
+        id: `msg_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
+        name: name.trim(),
+        email: email.trim(),
+        topic: subject?.trim() || 'General Inquiry',
+        message: message.trim(),
+        status: 'unread',
+      })
+      .catch((err) => console.warn('[Contact] DB save skipped:', err?.message));
 
     const { sendEmail } = await import('@/lib/email');
     const result = await sendEmail({

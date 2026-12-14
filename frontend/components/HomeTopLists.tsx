@@ -1,8 +1,7 @@
- 
 'use client';
 
 import Link from 'next/link';
-import { Flame } from 'lucide-react';
+import { ChevronRight, Star, Trophy } from 'lucide-react';
 
 interface HomeTopListsProps {
   topMovies: any[];
@@ -12,147 +11,121 @@ interface HomeTopListsProps {
 }
 
 export default function HomeTopLists({ topMovies, topTV, awards, year }: HomeTopListsProps) {
-  const getRating = (score: number | null) => {
-    if (!score) return '8.20';
-    return (score / 10).toFixed(2);
+  const getRating = (score: number | null | undefined) => {
+    if (!score || typeof score !== 'number' || score <= 0) return null;
+    return (score > 10 ? score / 10 : score).toFixed(2);
   };
 
   const renderRankBadge = (rank: number) => {
     if (rank === 1) {
       return (
-        <span className="absolute -top-1.5 -left-1.5 z-10 bg-[#ff4dd2] text-black text-[10px] font-black w-5 h-5 rounded-full flex items-center justify-center border border-black/10 shadow-md">
-          #1
+        <span className="absolute -top-1.5 -left-1.5 z-10 bg-[#e8402a] text-white text-[10px] font-black w-5 h-5 rounded-[3px] flex items-center justify-center shadow-md">
+          01
         </span>
       );
     }
     return (
-      <span className="absolute -top-1.5 -left-1.5 z-10 bg-[#1e2030] text-white text-[10px] font-black w-5 h-5 rounded-full flex items-center justify-center border border-white/10 shadow-md">
-        #{rank}
+      <span className="absolute -top-1.5 -left-1.5 z-10 bg-[#121114] text-[#d9a93f] text-[10px] font-black w-5 h-5 rounded-[3px] flex items-center justify-center border border-[#f3e9d6]/20 shadow-md">
+        {String(rank).padStart(2, '0')}
       </span>
     );
   };
 
+  const renderCardColumn = (
+    eyebrow: string,
+    title: string,
+    viewAllHref: string,
+    items: any[],
+    mode: 'rating' | 'award'
+  ) => (
+    <div className="bg-[#19171b] rounded-[8px] p-5 border border-[#f3e9d6]/12 flex flex-col gap-5">
+      <div className="flex items-end justify-between gap-3 pb-3 border-b border-[#f3e9d6]/10">
+        <div>
+          <span className="text-[10px] font-black uppercase tracking-[0.16em] text-[#d9a93f]">
+            {eyebrow}
+          </span>
+          <h3 className="font-editorial text-xl font-black text-[#f3ede3] leading-tight mt-0.5">
+            {title}
+          </h3>
+        </div>
+        <Link
+          href={viewAllHref}
+          className="inline-flex items-center gap-0.5 text-[11px] font-bold text-[#d9a93f] hover:text-[#e8402a] transition-colors shrink-0"
+        >
+          View all <ChevronRight size={13} />
+        </Link>
+      </div>
+
+      <div className="flex flex-col gap-3.5">
+        {items.slice(0, 4).map((anime, index) => {
+          const linkId = (anime as any).slug || anime.idMal || anime.id;
+          const itemTitle =
+            typeof anime.title === 'string'
+              ? anime.title
+              : anime.title?.english || anime.title?.romaji || 'Anime';
+          const image =
+            anime.coverImage?.extraLarge ||
+            anime.coverImage?.large ||
+            anime.images?.poster ||
+            anime.imageUrl ||
+            '/ani-logo.png';
+          const rating = getRating(anime.averageScore);
+
+          return (
+            <Link
+              key={`${linkId}-${index}`}
+              href={`/series/anime/${linkId}`}
+              className="flex items-center gap-3.5 group/item p-1.5 -mx-1.5 rounded-[6px] hover:bg-[#232027] transition-colors"
+            >
+              <div className="relative shrink-0">
+                {renderRankBadge(index + 1)}
+                <div className="relative w-12 h-16 rounded-[4px] overflow-hidden border border-[#f3e9d6]/12 bg-[#121114]">
+                  <img
+                    src={image}
+                    alt={itemTitle}
+                    loading="lazy"
+                    onError={(e) => {
+                      (e.currentTarget as HTMLImageElement).src = '/ani-logo.png';
+                    }}
+                    className="w-full h-full object-cover group-hover/item:scale-105 transition-transform duration-300"
+                  />
+                </div>
+              </div>
+              <div className="flex flex-col gap-1 min-w-0 flex-1">
+                <span className="text-sm font-bold text-[#f3ede3] group-hover/item:text-[#d9a93f] transition-colors line-clamp-1">
+                  {itemTitle}
+                </span>
+                {mode === 'award' ? (
+                  <span className="text-[11px] font-bold text-[#d9a93f] inline-flex items-center gap-1">
+                    <Trophy size={11} />
+                    {anime.category || 'Official Winner'}
+                  </span>
+                ) : rating ? (
+                  <span className="text-xs font-bold text-[#d9a93f] inline-flex items-center gap-1">
+                    <Star size={11} className="fill-[#d9a93f]" />
+                    {rating}
+                  </span>
+                ) : (
+                  <span className="text-[11px] text-[#8d857b]">Top Rated</span>
+                )}
+              </div>
+              <ChevronRight
+                size={14}
+                className="text-[#6f6860] group-hover/item:text-[#d9a93f] shrink-0 transition-colors"
+              />
+            </Link>
+          );
+        })}
+      </div>
+    </div>
+  );
+
   return (
-    <section className="w-full my-12">
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        
-        {/* Column 1: Top Movies */}
-        <div className="bg-[#0b0c20]/60 backdrop-blur-md rounded-3xl p-6 border border-white/5 shadow-[0_15px_30px_rgba(0,0,0,0.4)] flex flex-col gap-5">
-          <div className="flex flex-col gap-2.5 items-start">
-            <h3 className="text-lg md:text-xl font-bold text-white flex items-center gap-2">
-              🎬 Top Movies
-            </h3>
-            <Link 
-              href="/browse/all?format=MOVIE" 
-              className="bg-[#121328] hover:bg-[#1a1c38] text-white/85 hover:text-white border border-white/5 rounded-full px-4 py-1 text-xs font-bold transition-all"
-            >
-              View All
-            </Link>
-          </div>
-
-          <div className="flex flex-col gap-4 mt-2">
-            {topMovies.slice(0, 4).map((anime, index) => {
-              const linkId = anime.idMal || anime.id;
-              const title = anime.title?.english || anime.title?.romaji || 'Anime Movie';
-              const image = anime.coverImage?.large || anime.coverImage?.extraLarge || '';
-              return (
-                <div key={anime.id || index} className="flex items-center gap-4 group/item">
-                  <div className="relative flex-shrink-0">
-                    {renderRankBadge(index + 1)}
-                    <Link href={`/series/${linkId}`} className="relative block w-12 h-16 rounded-xl overflow-hidden border border-white/10 group-hover/item:border-[#ff4dd2]/40 hover:scale-105 transition-all duration-300">
-                      {image && <img src={image} alt={title} loading="lazy" className="absolute inset-0 w-full h-full object-cover" />}
-                    </Link>
-                  </div>
-                  <div className="flex flex-col gap-1 min-w-0">
-                    <Link href={`/series/${linkId}`} className="text-sm font-bold text-white group-hover/item:text-[#ff4dd2] transition-colors line-clamp-1">
-                      {title}
-                    </Link>
-                    <span className="text-xs text-[#ff4dd2] font-bold flex items-center gap-1">
-                      ★ {getRating(anime.averageScore)}
-                    </span>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-
-        {/* Column 2: Top TV Series */}
-        <div className="bg-[#0b0c20]/60 backdrop-blur-md rounded-3xl p-6 border border-white/5 shadow-[0_15px_30px_rgba(0,0,0,0.4)] flex flex-col gap-5 hover:border-white/10 transition-colors">
-          <div className="flex flex-col gap-2.5 items-start">
-            <h3 className="text-lg md:text-xl font-bold text-white flex items-center gap-2">
-              📺 Top TV Series
-            </h3>
-            <Link 
-              href="/browse/all?format=TV" 
-              className="bg-[#121328] hover:bg-[#1a1c38] text-white/85 hover:text-white border border-white/5 rounded-full px-4 py-1 text-xs font-bold transition-all"
-            >
-              View All
-            </Link>
-          </div>
-
-          <div className="flex flex-col gap-4 mt-2">
-            {topTV.slice(0, 4).map((anime, index) => {
-              const linkId = anime.idMal || anime.id;
-              const title = anime.title?.english || anime.title?.romaji || 'Anime Series';
-              const image = anime.coverImage?.large || anime.coverImage?.extraLarge || '';
-              return (
-                <div key={anime.id || index} className="flex items-center gap-4 group/item">
-                  <div className="relative flex-shrink-0">
-                    {renderRankBadge(index + 1)}
-                    <Link href={`/series/${linkId}`} className="relative block w-12 h-16 rounded-xl overflow-hidden border border-white/10 group-hover/item:border-[#ff4dd2]/40 hover:scale-105 transition-all duration-300">
-                      {image && <img src={image} alt={title} loading="lazy" className="absolute inset-0 w-full h-full object-cover" />}
-                    </Link>
-                  </div>
-                  <div className="flex flex-col gap-1 min-w-0">
-                    <Link href={`/series/${linkId}`} className="text-sm font-bold text-white group-hover/item:text-[#ff4dd2] transition-colors line-clamp-1">
-                      {title}
-                    </Link>
-                    <span className="text-xs text-[#ff4dd2] font-bold flex items-center gap-1">
-                      ★ {getRating(anime.averageScore)}
-                    </span>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-
-        {/* Column 3: Awards */}
-        <div className="bg-[#0b0c20]/60 backdrop-blur-md rounded-3xl p-6 border border-white/5 shadow-[0_15px_30px_rgba(0,0,0,0.4)] flex flex-col gap-5 hover:border-white/10 transition-colors">
-          <div className="flex flex-col gap-2.5 items-start">
-            <h3 className="text-lg md:text-xl font-bold text-white flex items-center gap-2">
-              🏆 {year} Awards
-            </h3>
-          </div>
-
-          <div className="flex flex-col gap-4 mt-2">
-            {awards.slice(0, 4).map((anime, index) => {
-              const linkId = anime.idMal || anime.id;
-              const title = anime.title?.english || anime.title?.romaji || 'Anime Award Contender';
-              const image = anime.coverImage?.large || anime.coverImage?.extraLarge || '';
-              return (
-                <div key={anime.id || index} className="flex items-center gap-4 group/item">
-                  <div className="relative flex-shrink-0">
-                    {renderRankBadge(index + 1)}
-                    <Link href={`/series/${linkId}`} className="relative block w-12 h-16 rounded-xl overflow-hidden border border-white/10 group-hover/item:border-[#ff4dd2]/40 hover:scale-105 transition-all duration-300">
-                      {image && <img src={image} alt={title} loading="lazy" className="absolute inset-0 w-full h-full object-cover" />}
-                    </Link>
-                  </div>
-                  <div className="flex flex-col gap-1 min-w-0">
-                    <Link href={`/series/${linkId}`} className="text-sm font-bold text-white group-hover/item:text-[#ff4dd2] transition-colors line-clamp-1">
-                      {title}
-                    </Link>
-                    <span className="text-xs text-[#ff4dd2] font-bold flex items-center gap-1">
-                      Contender <Flame size={12} fill="currentColor" className="text-[#ff4dd2]" />
-                    </span>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-
+    <section className="w-full my-8">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+        {renderCardColumn('CINEMA', 'Top Movies', '/anime/popular?format=MOVIE', topMovies, 'rating')}
+        {renderCardColumn('SERIES', 'Top TV Series', '/anime/popular?format=TV', topTV, 'rating')}
+        {renderCardColumn('HONOURS', `${year} Awards`, '/awards', awards, 'award')}
       </div>
     </section>
   );

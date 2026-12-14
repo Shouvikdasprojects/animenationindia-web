@@ -52,15 +52,10 @@ function mapArticleToCardProps(art: ArticleItem) {
 }
 
 export default async function NewsContent() {
-  // Fetch custom original articles and RSS feed concurrently
-  const [customArticles, rssNews] = await Promise.all([
-    getArticles({ limit: 12 }).catch(() => [] as ArticleItem[]),
-    getNews().catch(() => []),
-  ]);
+  // News page = strictly visual news items with real images (Articles live on /articles)
+  const rssNews = await getNews().catch(() => []);
 
-  const customCardItems = customArticles.map(mapArticleToCardProps);
-
-  if (customCardItems.length === 0 && rssNews.length === 0) {
+  if (rssNews.length === 0) {
     return (
       <div className="text-center py-32 border border-dashed border-[#2A2B30] rounded-xl bg-[#121326]/30 w-full relative z-10">
         <h3 className="text-xl text-white mb-2">Unable to load news</h3>
@@ -69,19 +64,15 @@ export default async function NewsContent() {
     );
   }
 
-  // Spotlight: Prioritize custom original articles, fallback to RSS
-  const spotlightSource = customCardItems.length > 0
-    ? [...customCardItems, ...rssNews].slice(0, 2)
-    : rssNews.slice(0, 2);
+  // Spotlight: strictly top image-backed news
+  const spotlightSource = rssNews.slice(0, 2);
 
   // Top Stories / Trending
-  const topStories = customCardItems.length > 2
-    ? [...customCardItems.slice(2, 5), ...rssNews.slice(0, 3)]
-    : rssNews.slice(2, 8);
+  const topStories = rssNews.slice(2, 8);
 
   // Latest News
-  const latestItems = [...customCardItems.slice(2), ...rssNews].slice(0, 20);
-  const latestHero = latestItems[0] || rssNews[0];
+  const latestItems = rssNews.slice(0, 20);
+  const latestHero = latestItems[0];
   const latestSmall = latestItems.slice(1, 5);
 
   // Announcements & Features from RSS
@@ -93,8 +84,8 @@ export default async function NewsContent() {
   const featureHero = features[0] || rssNews[13];
   const featureSmall = features.length > 1 ? features.slice(1, 5) : rssNews.slice(14, 18);
 
-  // More Stories (all remaining)
-  const moreStories = [...customCardItems.slice(5), ...rssNews.slice(18)];
+  // More Stories (all remaining image-backed news)
+  const moreStories = rssNews.slice(18);
 
   // Persistent sidebar
   const sidebarItems = rssNews.slice(3, 12);
@@ -216,7 +207,7 @@ export default async function NewsContent() {
           {/* ─── FEATURES & EDITORIALS ─── */}
           {featureHero && (
             <section>
-              <SectionHeader title="Features &amp; Reviews" filterHref="/news/features" filterLabel="All Features" />
+              <SectionHeader title="Articles &amp; Features" filterHref="/news/articles" filterLabel="All Articles" />
               <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
                 <div className="md:col-span-1 md:row-span-2">
                   <SectionHeroCard {...featureHero} />

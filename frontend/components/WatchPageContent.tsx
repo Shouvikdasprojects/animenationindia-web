@@ -1,7 +1,8 @@
  
 'use client';
 
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
+import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { ChevronLeft, Info, ListVideo, Search, ExternalLink, Play, LayoutGrid, List, Film } from 'lucide-react';
 import WatchVideoPlayer from './WatchVideoPlayer';
@@ -13,15 +14,33 @@ interface WatchPageContentProps {
   anime: any;
   episodes: any[];
   tmdbData?: TMDBAnimeData | null;
+  openingTheme?: { songTitle?: string; videoUrl?: string } | null;
 }
 
-export default function WatchPageContent({ anime, episodes, tmdbData = null }: WatchPageContentProps) {
-  const [activeEpisodeIndex, setActiveEpisodeIndex] = useState(0);
+export default function WatchPageContent({ anime, episodes, tmdbData = null, openingTheme = null }: WatchPageContentProps) {
+  const searchParams = useSearchParams();
+  const initialEpParam = Number(searchParams.get('ep') || '1');
+  const clampedInitialIndex =
+    !Number.isNaN(initialEpParam) && initialEpParam >= 1 && initialEpParam <= Math.max(1, episodes.length)
+      ? initialEpParam - 1
+      : 0;
+
+  const [activeEpisodeIndex, setActiveEpisodeIndex] = useState(clampedInitialIndex);
   const [searchQuery, setSearchQuery] = useState('');
-  const [selectedRangeIndex, setSelectedRangeIndex] = useState(0);
+  const [selectedRangeIndex, setSelectedRangeIndex] = useState(Math.floor(clampedInitialIndex / 100));
   const [lightsOff, setLightsOff] = useState(false);
   const [viewMode, setViewMode] = useState<'cards' | 'grid'>('cards');
   const [isTrailerOpen, setIsTrailerOpen] = useState(false);
+
+  const watchSlug = (anime as any).slug || anime.mal_id || anime.id;
+
+  useEffect(() => {
+    const epFromUrl = Number(searchParams.get('ep') || '0');
+    if (epFromUrl >= 1 && epFromUrl <= episodes.length && epFromUrl - 1 !== activeEpisodeIndex) {
+      setActiveEpisodeIndex(epFromUrl - 1);
+      setSelectedRangeIndex(Math.floor((epFromUrl - 1) / 100));
+    }
+  }, [searchParams, episodes.length]);
 
   const displayTitle = anime.title_english || anime.title?.english || anime.title?.romaji || (typeof anime.title === 'string' ? anime.title : '') || 'Anime';
   const bannerImage = anime.bannerImage || anime.images?.jpg?.large_image_url || anime.coverImage?.extraLarge || anime.coverImage?.large || '';
@@ -82,11 +101,14 @@ export default function WatchPageContent({ anime, episodes, tmdbData = null }: W
 
   const handleEpisodeChange = (index: number) => {
     setActiveEpisodeIndex(index);
-    
-    // Auto-update range index if the selected episode is in a different range
+
     const targetRangeIdx = Math.floor(index / rangeSize);
     if (targetRangeIdx !== selectedRangeIndex && targetRangeIdx < rangeCount) {
       setSelectedRangeIndex(targetRangeIdx);
+    }
+
+    if (typeof window !== 'undefined' && watchSlug) {
+      window.history.replaceState(null, '', `/watch/${watchSlug}?ep=${index + 1}`);
     }
   };
 
@@ -116,7 +138,7 @@ export default function WatchPageContent({ anime, episodes, tmdbData = null }: W
           {/* Breadcrumb Navigation */}
           <nav className="flex flex-wrap items-center gap-3 text-sm font-bold text-gray-400 mb-2 pl-10 sm:pl-12 lg:pl-0">
             <Link 
-              href={`/series/${anime.mal_id || anime.id}`} 
+              href={`/series/anime/${(anime as any).slug || anime.mal_id || anime.id}`} 
               className="hover:text-[#ff4dd2] transition-colors flex items-center gap-1 bg-[#121326]/50 backdrop-blur-md px-4 py-1.5 rounded-full border border-white/5 shadow-md group"
             >
               <ChevronLeft size={16} className="group-hover:-translate-x-0.5 transition-transform" /> Back to Details
@@ -133,6 +155,24 @@ export default function WatchPageContent({ anime, episodes, tmdbData = null }: W
           <WatchVideoPlayer 
             title={displayTitle}
             episodeNumber={activeEpisodeIndex + 1}
+            episodeTitle={
+              tmdbEpisodesMap.get(activeEpisodeIndex + 1)?.name ||
+              episodes[activeEpisodeIndex]?.title ||
+              `Episode ${activeEpisodeIndex + 1}`
+            }
+            totalEpisodes={totalEpisodes}
+            trailerYoutubeId={
+              tmdbData?.trailerYoutubeId ||
+              anime?.trailer?.youtube_id ||
+              anime?.raw?.trailer?.id ||
+              null
+            }
+            openingVideoUrl={openingTheme?.videoUrl || null}
+            openingTitle={openingTheme?.songTitle || null}
+            posterUrl={coverImage}
+            backdropUrl={tmdbData?.backdropUrl || bannerImage}
+            watchProvidersIndia={tmdbData?.watchProvidersIndia || []}
+            watchProvidersGlobal={tmdbData?.watchProvidersGlobal || []}
             onEnded={handleNextEpisode}
             lightsOff={lightsOff}
             setLightsOff={setLightsOff}
@@ -352,10 +392,16 @@ export default function WatchPageContent({ anime, episodes, tmdbData = null }: W
               </div>
             </div>
 
+            {/* Streaming Off / Informational Notice */}
+            <div className="rounded-2xl bg-[#121326]/90 border border-[#ff4dd2]/30 px-4 py-3 text-xs text-[#d6d8eb] leading-relaxed">
+              <span className="font-bold text-[#ff4dd2]">Streaming Off • Informational Guide:</span>{' '}
+              Anime Nation India does not host or stream video episodes. Use our episode guide &amp; official licensed links to support creators.
+            </div>
+
             {/* Quick Actions (Watch Details & Trailer) */}
             <div className="flex items-center gap-3">
               <Link
-                href={`/series/${anime.mal_id || anime.id}`}
+                href={`/series/anime/${(anime as any).slug || anime.mal_id || anime.id}`}
                 className="flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-white font-bold text-xs transition-all"
               >
                 <Info size={14} className="text-[#ff4dd2]" /> Full Details Page

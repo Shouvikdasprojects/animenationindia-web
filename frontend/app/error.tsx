@@ -3,7 +3,7 @@
 import { useEffect } from 'react';
 import Link from 'next/link';
 import { RotateCcw, Home, AlertTriangle } from 'lucide-react';
-import { logError } from '../lib/logger';
+import { logError } from '@/lib/logger';
 
 interface ErrorProps {
   error: Error & { digest?: string };

@@ -1,6 +1,6 @@
 import { MetadataRoute } from 'next';
-import { getNews } from '../lib/getNews';
-import { getArticles } from '../lib/articles';
+import { getNews } from '@/lib/getNews';
+import { getArticles } from '@/lib/articles';
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://www.animenationindia.online';
 
@@ -21,6 +21,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     '/types',
     '/trailers',
     '/news',
+    '/news/articles',
     '/news/announcements',
     '/news/features',
     '/news/latest',
@@ -39,33 +40,28 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     '/dubbed',
     '/simulcast',
     '/characters',
-    '/popular-characters',
-    '/top-characters',
-    '/people',
-    '/popular-staff',
-    '/top-staff',
-    '/voice-actors',
+    '/staff',
     '/studios',
-    '/rankings',
-    '/top-rated',
-    '/most-popular',
-    '/seasons',
-    '/season/summer-2024',
-    '/season/spring-2024',
-    '/season/winter-2024',
-    '/season/fall-2023',
-    '/themes',
-    '/recommendations',
-    '/community',
-    '/forum',
+    '/awards',
+    '/manga',
+    '/manhwa',
+    '/manhua',
+    '/novels',
+    '/manga/genres',
+    '/manhwa/genres',
+    '/manhua/genres',
+    '/novels/genres',
+    '/forums',
+    '/forums/general',
+    '/forums/manga-novels',
+    '/forums/recommendations',
+    '/forums/trending',
     '/reviews',
-    '/recent-reviews',
-    '/user-reviews',
     '/privacy',
     '/terms',
-    '/dmca',
+    '/cookies',
+    '/disclaimer',
     '/contact',
-    '/about',
     '/faq'
   ].map((route) => ({
     url: `${SITE_URL}${route}`,
@@ -74,70 +70,46 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: route === '' || route === '/home' ? 1.0 : 0.8,
   }));
 
-  // Dynamically fetch top 50 anime links for SEO
+  // Dynamically fetch top 50 anime links for SEO from AniNexus Intelligence Engine
   let dynamicAnimeRoutes: MetadataRoute.Sitemap = [];
   try {
-    const query = `
-      query {
-        Page(page: 1, perPage: 50) {
-          media(sort: POPULARITY_DESC, type: ANIME, isAdult: false) {
-            id
-            updatedAt
-          }
-        }
-      }
-    `;
-    const response = await fetch('https://graphql.anilist.co', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ query }),
-      next: { revalidate: 86400 } // Revalidate every 24 hours
-    });
-    
-    if (response.ok) {
-      const data = await response.json();
-      const animeList = data.data?.Page?.media || [];
-      dynamicAnimeRoutes = animeList.map((anime: any) => ({
-        url: `${SITE_URL}/series/${anime.id}`,
-        lastModified: new Date(anime.updatedAt * 1000),
-        changeFrequency: 'weekly' as const,
-        priority: 0.9,
-      }));
-    }
+    const { dataEngine } = await import('@/lib/data-engine');
+    const animeRes = await dataEngine.getTopAnime('popular', 50, 1);
+    const animeList = Array.isArray(animeRes?.franchises) ? animeRes.franchises : [];
+    dynamicAnimeRoutes = animeList.map((anime: any) => ({
+      url: `${SITE_URL}/series/anime/${anime.slug}`,
+      lastModified: new Date(),
+      changeFrequency: 'weekly' as const,
+      priority: 0.9,
+    }));
   } catch (error) {
     console.error("Error fetching anime for sitemap:", error);
   }
 
-  // Dynamically fetch top 50 manga links for SEO
+  // Dynamically fetch top 50 manga links for SEO from AniNexus Reading Engine
   let dynamicMangaRoutes: MetadataRoute.Sitemap = [];
   try {
-    const query = `
-      query {
-        Page(page: 1, perPage: 50) {
-          media(sort: POPULARITY_DESC, type: MANGA, isAdult: false) {
-            id
-            updatedAt
-          }
-        }
-      }
-    `;
-    const response = await fetch('https://graphql.anilist.co', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ query }),
-      next: { revalidate: 86400 } // Revalidate every 24 hours
-    });
-    
-    if (response.ok) {
-      const data = await response.json();
-      const mangaList = data.data?.Page?.media || [];
-      dynamicMangaRoutes = mangaList.map((manga: any) => ({
-        url: `${SITE_URL}/manga/${manga.id}`,
-        lastModified: new Date(manga.updatedAt * 1000),
+    const { dataEngine } = await import('@/lib/data-engine');
+    const mangaRes = await dataEngine.getTopManga('popular', 50);
+    const mangaList = Array.isArray(mangaRes?.manga) ? mangaRes.manga : [];
+    dynamicMangaRoutes = mangaList.map((manga: any) => {
+      const country = (manga.countryOfOrigin || '').toUpperCase();
+      const fmt = (manga.format || '').toUpperCase();
+      const segment =
+        country === 'KR' || fmt === 'MANHWA'
+          ? 'manhwa'
+          : country === 'CN' || fmt === 'MANHUA'
+            ? 'manhua'
+            : fmt === 'NOVEL' || fmt === 'LIGHT NOVEL'
+              ? 'novels'
+              : 'manga';
+      return {
+        url: `${SITE_URL}/${segment}/${manga.slug || manga.id}`,
+        lastModified: new Date(),
         changeFrequency: 'weekly' as const,
         priority: 0.9,
-      }));
-    }
+      };
+    });
   } catch (error) {
     console.error("Error fetching manga for sitemap:", error);
   }

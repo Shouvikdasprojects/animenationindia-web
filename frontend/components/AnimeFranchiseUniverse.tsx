@@ -1,34 +1,38 @@
 'use client';
 
-import { Layers } from 'lucide-react';
 import Link from 'next/link';
 
 interface AnimeFranchiseUniverseProps {
-  relations: any[]; // AniList relations.edges (or Jikan fallback) already passed from page
+  relations: any[];
 }
 
 export default function AnimeFranchiseUniverse({ relations }: AnimeFranchiseUniverseProps) {
   if (!relations || relations.length === 0) return null;
 
-  // Sort by release year ascending, nulls last
   const sorted = [...relations].sort((a, b) => {
-    const yearA = a.node?.startDate?.year ?? Infinity;
-    const yearB = b.node?.startDate?.year ?? Infinity;
-    return yearA - yearB;
+    const ka =
+      (a.node?.startDate?.year || 9999) * 10000 +
+      (a.node?.startDate?.month || 12) * 100 +
+      (a.node?.startDate?.day || 31);
+    const kb =
+      (b.node?.startDate?.year || 9999) * 10000 +
+      (b.node?.startDate?.month || 12) * 100 +
+      (b.node?.startDate?.day || 31);
+    return ka - kb;
   });
 
   const getHref = (edge: any) => {
     const node = edge.node;
     if (node?.type === 'MANGA') {
-      const id = node.idMal || node.id;
+      const id = node.slug || node.idMal || node.id;
       const country = (node.countryOfOrigin || '').toUpperCase();
       const fmt = (node.format || '').toUpperCase();
-      if (country === 'KR' || fmt === 'MANHWA') return `/read/manhwa/${id}`;
-      if (country === 'CN' || fmt === 'MANHUA') return `/read/manhua/${id}`;
-      if (fmt === 'NOVEL' || fmt === 'LIGHT NOVEL') return `/read/novels/${id}`;
-      return `/read/manga/${id}`;
+      if (country === 'KR' || fmt === 'MANHWA') return `/manhwa/${id}`;
+      if (country === 'CN' || fmt === 'MANHUA') return `/manhua/${id}`;
+      if (fmt === 'NOVEL' || fmt === 'LIGHT NOVEL') return `/novels/${id}`;
+      return `/manga/${id}`;
     }
-    return `/series/${node?.idMal || node?.id}`;
+    return `/series/anime/${node?.slug || node?.idMal || node?.id}`;
   };
 
   const getCoverImage = (node: any) => {
@@ -36,29 +40,33 @@ export default function AnimeFranchiseUniverse({ relations }: AnimeFranchiseUniv
       node?.coverImage?.extraLarge ||
       node?.coverImage?.large ||
       node?.coverImage?.medium ||
-      null
+      '/ani-logo.png'
     );
   };
 
   return (
-    <section className="container mx-auto max-w-[1500px] px-4 py-10 border-t border-white/5">
-      {/* Section Header */}
-      <div className="flex items-center gap-3 mb-6">
-        <div className="bg-purple-500/15 text-purple-400 border border-purple-500/25 p-2.5 rounded-2xl">
-          <Layers size={20} />
-        </div>
-        <div>
-          <h2 className="font-black uppercase text-white text-base tracking-wide leading-tight">
-            FRANCHISE UNIVERSE &amp; CHRONOLOGY
-          </h2>
-          <p className="text-xs text-gray-400 mt-0.5">
-            Prequels, sequels, movies, and spin-offs
-          </p>
+    <section className="pt-2">
+      {/* Aniwaves Editorial Header */}
+      <div className="flex items-end justify-between gap-4 pb-4 mb-5 border-b border-[#f3e9d6]/10">
+        <div className="flex items-center gap-3">
+          <div className="flex flex-col items-center pr-3 border-r-2 border-[#e8402a] leading-none">
+            <span className="text-[10px] font-black tracking-[0.14em] text-[#d9a93f]">
+              SERIES
+            </span>
+          </div>
+          <div>
+            <h2 className="font-editorial text-xl sm:text-2xl font-black text-[#f3ede3] leading-tight">
+              Franchise Universe &amp; Chronology
+            </h2>
+            <p className="text-xs text-[#a8a096] mt-0.5">
+              {sorted.length} parts in chronological release order — seasons, movies, OVAs &amp; specials
+            </p>
+          </div>
         </div>
       </div>
 
-      {/* Grid */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4">
+      {/* Responsive 2:3 Editorial Grid */}
+      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-x-4 gap-y-6">
         {sorted.map((edge: any, idx: number) => {
           const node = edge.node;
           const title =
@@ -67,51 +75,54 @@ export default function AnimeFranchiseUniverse({ relations }: AnimeFranchiseUniv
             node?.title?.native ||
             'Unknown';
           const cover = getCoverImage(node);
-          const relationType = edge.relationType || edge.relation || 'RELATED';
-          const formattedRelation = relationType.replace(/_/g, ' ');
-          const format = node?.format || node?.type || '';
+          const relationType = String(edge.relationType || edge.relation || 'RELATED').toUpperCase();
+          const isCurrent = relationType === 'CURRENT';
+          const label = isCurrent ? 'CURRENT' : relationType.replace(/_/g, ' ');
+          const format = node?.format || node?.type || 'TV';
           const year = node?.startDate?.year;
+          const episodes = node?.episodes;
 
           return (
             <Link
-              key={node?.id ?? idx}
+              key={`${node?.slug || node?.id}-${idx}`}
               href={getHref(edge)}
-              className="group flex flex-col overflow-hidden rounded-2xl border border-white/10 bg-[#0a0b1a]/80 hover:border-[#ff4dd2]/50 hover:shadow-xl hover:-translate-y-1 transition-all duration-300"
+              className={`group flex flex-col rounded-[6px] overflow-hidden border transition-all duration-200 ${
+                isCurrent
+                  ? 'bg-[#e8402a]/10 border-[#e8402a]/70'
+                  : 'bg-[#19171b] border-[#f3e9d6]/10 hover:border-[#d9a93f]/60 hover:-translate-y-0.5'
+              }`}
             >
-              {/* Poster */}
-              <div className="relative w-full aspect-[2/3] bg-white/5">
-                {cover ? (
-                  <img
-                    src={cover}
-                    alt={title}
-                    onError={(e) => {
-                      (e.currentTarget as HTMLImageElement).src = '/placeholder-poster.png';
-                    }}
-                    className="w-full h-full object-cover"
-                  />
-                ) : (
-                  <div className="w-full h-full flex items-center justify-center text-4xl font-black text-white/10 select-none">
-                    {title.charAt(0).toUpperCase()}
-                  </div>
-                )}
-
-                {/* Gradient overlay */}
-                <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" />
-
-                {/* Relation Badge */}
-                <span className="absolute top-1.5 left-1.5 bg-[#ff4dd2] text-black text-[9px] font-black px-2 py-0.5 rounded-full uppercase leading-none">
-                  {formattedRelation}
+              <div className="relative aspect-[2/3] w-full overflow-hidden bg-[#121114]">
+                <img
+                  src={cover}
+                  alt={title}
+                  loading="lazy"
+                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-transparent" />
+                <span className="absolute top-2 left-2 px-1.5 py-0.5 rounded-[2px] bg-[#121114]/90 border border-[#f3e9d6]/15 text-[#d9a93f] text-[10px] font-black">
+                  {String(idx + 1).padStart(2, '0')}
+                </span>
+                <span
+                  className={`absolute bottom-2 left-2 px-1.5 py-0.5 rounded-[2px] text-[9px] font-black uppercase tracking-wider ${
+                    isCurrent
+                      ? 'bg-[#e8402a] text-white'
+                      : 'bg-[#121114]/90 text-[#f3ede3] border border-[#f3e9d6]/15'
+                  }`}
+                >
+                  {label}
                 </span>
               </div>
 
-              {/* Info */}
-              <div className="p-2.5 flex flex-col gap-0.5">
-                <p className="line-clamp-1 text-xs font-bold text-white group-hover:text-[#ff4dd2] transition-colors leading-tight">
+              <div className="p-2.5 flex flex-col gap-1">
+                <h3 className="text-xs font-bold text-[#f3ede3] group-hover:text-[#d9a93f] transition-colors line-clamp-2 leading-snug">
                   {title}
-                </p>
-                <p className="text-[10px] text-gray-400 lowercase">
-                  {[format, year].filter(Boolean).join(' · ')}
-                </p>
+                </h3>
+                <div className="text-[11px] text-[#a8a096] flex items-center gap-1.5 flex-wrap">
+                  <span>{format}</span>
+                  {year && <span>· {year}</span>}
+                  {episodes && <span>· {episodes} ep</span>}
+                </div>
               </div>
             </Link>
           );

@@ -8,7 +8,7 @@
   --font-orbitron: 'Orbitron', sans-serif;
   
   --color-neon-purple: #ff4dd2; /* ANI Pink */
-  --color-neon-cyan: #ff4dd2; /* ANI Gold */
+  --color-neon-cyan: #22d3ee; /* ANI Cyan */
   --color-space-dark: #050716; /* ANI Background */
   --color-space-light: #121326; /* ANI Elevated */
   
@@ -19,8 +19,18 @@
 
 /* 🌑 Forcing Cinematic Dark Mode for Anime Nation India */
 :root {
-  --background: #050716;
-  --foreground: #ffffff;
+  --background: #121114;
+  --foreground: #f3ede3;
+  --ani-bg: #121114;
+  --ani-surface-1: #19171b;
+  --ani-surface-2: #211e23;
+  --ani-surface-3: #2b272d;
+  --ani-pink: #ff4dd2;
+  --ani-red: #e8402a;
+  --ani-gold: #d9a93f;
+  --ani-ivory: #f3ede3;
+  --ani-muted: #a8a096;
+  --ani-line: rgba(243, 233, 214, 0.12);
 }
 
 html {
@@ -277,4 +287,171 @@ body {
 }
 .VIpgJd-Zvi9od-ORHb-OEVmcd {
   display: none !important;
+}
+
+/* ===================================================================== */
+/* OffAnime Pink Glassmorphism & Aniwaves Editorial Design Tokens        */
+/* ===================================================================== */
+@keyframes landing-bg-settle {
+  from {
+    opacity: 0;
+    transform: scale(1.06);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes landing-enter-rise {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes hero-progress {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes hero-ember {
+  0% {
+    transform: translate3d(0, 0, 0) scale(0.9);
+    opacity: 0;
+  }
+  18% {
+    opacity: 0.9;
+  }
+  100% {
+    transform: translate3d(var(--ember-drift, 18px), -220px, 0) scale(0.35);
+    opacity: 0;
+  }
+}
+
+.hero-ember {
+  position: absolute;
+  bottom: -10px;
+  border-radius: 9999px;
+  background: radial-gradient(circle, #f6c453 0%, #e8402a 70%, transparent 100%);
+  box-shadow: 0 0 8px rgba(232, 64, 42, 0.75);
+  pointer-events: none;
+  animation: hero-ember var(--ember-dur, 7s) linear infinite;
+  animation-delay: var(--ember-delay, 0s);
+}
+
+.landing-bg-settle {
+  animation: 1.4s cubic-bezier(0.33, 1, 0.68, 1) both landing-bg-settle;
+}
+
+.landing-enter-rise {
+  animation: 0.75s cubic-bezier(0.33, 1, 0.68, 1) 0.18s both landing-enter-rise;
+}
+
+.glass-btn-pink {
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  backdrop-filter: blur(18px) saturate(160%);
+  background-color: rgba(26, 12, 24, 0.56);
+  background-image:
+    linear-gradient(115deg, rgba(255, 77, 210, 0.16) 0%, rgba(255, 255, 255, 0) 38%),
+    linear-gradient(rgba(255, 255, 255, 0.09) 0%, rgba(255, 255, 255, 0.01) 48%, rgba(255, 77, 210, 0.08) 100%);
+  border: 1px solid rgba(255, 77, 210, 0.34);
+  box-shadow:
+    inset 0 1px rgba(255, 255, 255, 0.24),
+    inset 0 -1px rgba(255, 77, 210, 0.08),
+    0 10px 28px rgba(0, 0, 0, 0.52);
+  transition: background-color 0.22s cubic-bezier(0.33, 1, 0.68, 1),
+    border-color 0.22s cubic-bezier(0.33, 1, 0.68, 1),
+    box-shadow 0.22s cubic-bezier(0.33, 1, 0.68, 1),
+    filter 0.22s cubic-bezier(0.33, 1, 0.68, 1),
+    transform 0.22s cubic-bezier(0.33, 1, 0.68, 1);
+}
+
+.glass-btn-pink:hover {
+  filter: brightness(1.12);
+  transform: translateY(-2px);
+  background-color: rgba(38, 14, 34, 0.72);
+  border-color: rgba(255, 77, 210, 0.68);
+  box-shadow:
+    inset 0 1px rgba(255, 255, 255, 0.38),
+    0 14px 36px rgba(255, 77, 210, 0.22);
+}
+
+.glass-btn-pink:active {
+  transform: translateY(0) scale(0.98);
+  transition-duration: 90ms;
+}
+
+.glass-btn-bright {
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  backdrop-filter: blur(18px) saturate(160%);
+  color: #0b0b0f;
+  background-color: rgba(255, 240, 250, 0.88);
+  background-image:
+    linear-gradient(115deg, rgba(255, 255, 255, 0.45) 0%, rgba(255, 255, 255, 0) 40%),
+    linear-gradient(rgba(255, 255, 255, 0.65) 0%, rgba(255, 77, 210, 0.14) 52%, rgba(255, 255, 255, 0.42) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.65);
+  box-shadow:
+    inset 0 1px rgba(255, 255, 255, 0.92),
+    0 10px 30px rgba(255, 77, 210, 0.28);
+  transition: all 0.22s cubic-bezier(0.33, 1, 0.68, 1);
+}
+
+.glass-btn-bright:hover {
+  transform: translateY(-2px);
+  background-color: rgba(255, 255, 255, 0.96);
+  box-shadow:
+    inset 0 1px rgba(255, 255, 255, 1),
+    0 14px 38px rgba(255, 77, 210, 0.42);
+}
+
+/* Aniwaves Editorial Card & Hanko Stamp */
+.aniwaves-card {
+  transition: transform 0.35s cubic-bezier(0.2, 0.7, 0.2, 1), box-shadow 0.35s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+@media (hover: hover) {
+  .aniwaves-card:hover {
+    transform: translateY(-6px);
+  }
+}
+
+.aniwaves-card .card-reveal {
+  clip-path: circle(0 at 12% 100%);
+  transition: clip-path 0.52s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.aniwaves-card:hover .card-reveal,
+.aniwaves-card:focus-within .card-reveal {
+  clip-path: circle(145% at 12% 100%);
+}
+
+.hanko-stamp {
+  width: 34px;
+  height: 34px;
+  border: 2px solid #a3241a;
+  background: #f3ede3;
+  color: #a3241a;
+  border-radius: 4px;
+  transform: rotate(-6deg);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 900;
+  font-size: 11px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+}
+
+@layer utilities {
+  .font-editorial {
+    font-family: var(--font-display-serif), "Hiragino Mincho ProN", "Yu Mincho", Georgia, serif !important;
+  }
 }

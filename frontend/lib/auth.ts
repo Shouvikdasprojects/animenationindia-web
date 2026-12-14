@@ -20,28 +20,11 @@ export const auth = betterAuth({
     provider: 'pg',
     schema,
   }),
-  secret: process.env.BETTER_AUTH_SECRET || 'ani_super_secret_session_auth_jwt_key_2026_x99',
+  secret: process.env.BETTER_AUTH_SECRET || process.env.AUTH_SECRET || '',
   baseURL,
   trustedOrigins,
   emailAndPassword: {
     enabled: true,
-  },
-  socialProviders: {
-    google: {
-      clientId: process.env.GOOGLE_CLIENT_ID || '',
-      clientSecret: process.env.GOOGLE_CLIENT_SECRET || '',
-      enabled: !!process.env.GOOGLE_CLIENT_ID,
-    },
-    github: {
-      clientId: process.env.GITHUB_CLIENT_ID || '',
-      clientSecret: process.env.GITHUB_CLIENT_SECRET || '',
-      enabled: !!process.env.GITHUB_CLIENT_ID,
-    },
-    discord: {
-      clientId: process.env.DISCORD_CLIENT_ID || '',
-      clientSecret: process.env.DISCORD_CLIENT_SECRET || '',
-      enabled: !!process.env.DISCORD_CLIENT_ID,
-    },
   },
   session: {
     expiresIn: 60 * 60 * 24 * 30, // 30 days session

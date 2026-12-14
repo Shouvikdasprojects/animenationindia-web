@@ -246,7 +246,7 @@ export default function TrailerSlider({ trailers }: { trailers: any[] }) {
 
               {selectedTrailer.id && (
                 <Link
-                  href={`/series/${selectedTrailer.id}`}
+                  href={`/series/anime/${selectedTrailer.id}`}
                   className="inline-flex items-center gap-1.5 text-xs md:text-sm font-semibold text-[#ff4dd2] hover:text-white transition-colors px-3 py-1.5 rounded-lg bg-[#ff4dd2]/10 hover:bg-[#ff4dd2] border border-[#ff4dd2]/30"
                 >
                   <span>View Anime Details</span>

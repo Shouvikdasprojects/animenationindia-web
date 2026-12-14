@@ -59,7 +59,7 @@ export default function TopCharactersClient() {
   return (
     <div className="flex flex-col gap-14">
       {characters.length > 0 && (
-        <SectionSlider title="Most Popular Anime Characters" data={characters} type="person" viewAllLink="/staff" />
+        <SectionSlider title="Most Popular Anime Characters" data={characters} type="person" viewAllLink="/characters" />
       )}
       {people.length > 0 && (
         <SectionSlider title="Top Anime Voice Actors & Creators" data={people} type="person" viewAllLink="/staff" />

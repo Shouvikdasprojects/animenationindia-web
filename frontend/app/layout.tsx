@@ -1,11 +1,21 @@
 import type { Metadata } from "next";
+import { Noto_Serif } from "next/font/google";
 import "./globals.css";
-import Navbar from "../components/Navbar";
-import Footer from "../components/Footer";
-import BackToTop from "../components/BackToTop";
-import MobileBottomNav from "../components/MobileBottomNav";
-import BackButton from "../components/BackButton";
+
+const notoSerif = Noto_Serif({
+  subsets: ["latin"],
+  weight: ["600", "700", "900"],
+  variable: "--font-display-serif",
+  display: "swap",
+});
+import Navbar from "@/components/Navbar";
+import Footer from "@/components/Footer";
+import BackToTop from "@/components/BackToTop";
+import MobileBottomNav from "@/components/MobileBottomNav";
+import BackButton from "@/components/BackButton";
 import Script from "next/script";
+import { JsonLd } from "@/components/seo/JsonLd";
+import { buildWebsiteJsonLd } from "@/lib/seo/jsonld";
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || 'https://www.animenationindia.online'),
@@ -51,16 +61,18 @@ export const metadata: Metadata = {
   },
 };
 
-import { WatchlistProvider } from "../context/WatchlistContext";
-import { MusicPlayerProvider } from "../context/MusicPlayerContext";
-import ScrollToTop from "../components/ScrollToTop";
-import InstallAppPrompt from "../components/InstallAppPrompt";
-import FloatingCyberPlayer from "../components/FloatingCyberPlayer";
+import { WatchlistProvider } from "@/context/WatchlistContext";
+import { MusicPlayerProvider } from "@/context/MusicPlayerContext";
+import ScrollToTop from "@/components/ScrollToTop";
+import InstallAppPrompt from "@/components/InstallAppPrompt";
+import FloatingCyberPlayer from "@/components/FloatingCyberPlayer";
+import CookieBanner from "@/components/CookieBanner";
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" data-scroll-behavior="smooth" className="overflow-x-hidden dark" suppressHydrationWarning>
+    <html lang="en" data-scroll-behavior="smooth" className={`overflow-x-hidden dark ${notoSerif.variable}`} suppressHydrationWarning>
       <head>
+        <JsonLd data={buildWebsiteJsonLd()} />
         <meta name="referrer" content="strict-origin-when-cross-origin" />
         <meta name="theme-color" content="#ff2a5f" />
         <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -84,7 +96,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           }}
         />
       </head>
-      <body suppressHydrationWarning className="bg-[#050716] text-[#ffffff] min-h-screen flex flex-col font-sans selection:bg-[#ff4dd2] selection:text-white overflow-x-hidden w-full max-w-[100vw] pb-[60px] md:pb-0">
+      <body suppressHydrationWarning className="bg-[#121114] text-[#f3ede3] min-h-screen flex flex-col font-sans selection:bg-[#ff4dd2] selection:text-white overflow-x-hidden w-full max-w-[100vw] pb-[60px] md:pb-0">
         <ScrollToTop />
         <WatchlistProvider>
           <MusicPlayerProvider>
@@ -119,6 +131,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             <MobileBottomNav />
             <BackToTop />
             <InstallAppPrompt />
+            <CookieBanner />
           </MusicPlayerProvider>
         </WatchlistProvider>
       </body>

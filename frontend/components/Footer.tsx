@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import Image from 'next/image';
+import { usePathname } from 'next/navigation';
 import { Globe, ChevronDown, Send, Code, Mail, ChevronRight } from 'lucide-react';
 import { motion } from 'framer-motion';
 import LanguageSelector from './LanguageSelector';
@@ -45,14 +46,22 @@ const footerLinks = [
     title: "Navigation",
     links: [
       { name: "Home", path: "/home" },
+      { name: "Anime Hub", path: "/anime" },
       { name: "New Releases", path: "/new" },
-      { name: "Read", path: "/read" },
+      { name: "Manga", path: "/manga" },
+      { name: "Manhwa", path: "/manhwa" },
+      { name: "Manhua", path: "/manhua" },
+      { name: "Light Novels", path: "/novels" },
       { name: "Popular", path: "/popular" },
       { name: "Simulcast", path: "/simulcast" },
       { name: "Genres", path: "/genres" },
+      { name: "Studios", path: "/studios" },
+      { name: "Anime Awards", path: "/awards" },
       { name: "Release Schedule", path: "/schedule" },
       { name: "Trailers", path: "/trailers" },
+      { name: "Music Vault", path: "/music" },
       { name: "News", path: "/news" },
+      { name: "Articles & Guides", path: "/articles" },
       { name: "Search", path: "/search" },
       { name: "My List & Folders", path: "/my-list" },
       { name: "Sign In", path: "/signin" },
@@ -78,7 +87,9 @@ const footerLinks = [
     title: "Account",
     links: [
       { name: "My List & Folders", path: "/my-list" },
+      { name: "Profile", path: "/profile" },
       { name: "Settings", path: "/settings" },
+      { name: "Platform Docs", path: "/docs" },
       { name: "Help Center", path: "/help" },
     ]
   },
@@ -88,14 +99,19 @@ const footerLinks = [
       { name: "Terms of Service", path: "/terms" },
       { name: "Privacy Policy", path: "/privacy" },
       { name: "Cookie Consent", path: "/cookies" },
+      { name: "Do Not Sell", path: "/do-not-sell" },
       { name: "AdChoices", path: "/adchoices" },
       { name: "Legal Disclaimer", path: "/disclaimer" },
+      { name: "DMCA / Report", path: "/report-violation" },
       { name: "FAQ", path: "/faq" },
     ]
   }
 ];
 
 export default function Footer() {
+  const pathname = usePathname();
+  if (pathname === '/') return null;
+
   return (
     <footer className="w-full relative z-10 mt-auto bg-[#030305] border-t border-white/5 overflow-hidden">
       {/* 3D Background Elements */}
@@ -295,8 +311,8 @@ export default function Footer() {
       {/* Bottom Section */}
       <div className="bg-[#000000] py-6 border-t border-white/5 relative z-20">
         <div className="container mx-auto px-4 md:px-8 lg:px-12 max-w-[1400px] flex flex-col lg:flex-row justify-between items-center gap-6">
-          <p suppressHydrationWarning className="text-gray-500 text-xs font-bold uppercase tracking-widest flex items-center gap-2 shrink-0">
-            © {new Date().getFullYear()} <Link href="/" className="text-[#ff4dd2] hover:text-[#ff4dd2] transition-colors cursor-pointer drop-shadow-[0_0_8px_rgba(255, 77, 210,0.5)]">Anime Nation India</Link> <span className="text-gray-700">|</span> ALL RIGHTS RESERVED
+          <p suppressHydrationWarning className="text-gray-500 text-xs font-bold uppercase tracking-widest flex flex-wrap items-center gap-2 shrink-0">
+            © {new Date().getFullYear()} <Link href="/" className="text-[#ff4dd2] hover:text-[#ff4dd2] transition-colors cursor-pointer drop-shadow-[0_0_8px_rgba(255,77,210,0.5)]">Anime Nation India</Link> <span className="text-gray-700">|</span> ALL RIGHTS RESERVED <span className="text-gray-700">•</span> <span className="text-gray-400">STREAMING OFF (INFORMATIONAL)</span>
           </p>
 
           <div className="flex flex-wrap items-center justify-center gap-6">

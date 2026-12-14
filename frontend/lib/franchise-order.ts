@@ -1,6 +1,7 @@
 export interface WatchOrderStep {
   step: number;
   id: number;
+  slug?: string | null;
   title: string;
   format: string;
   type: string;
@@ -42,6 +43,7 @@ export function buildFranchiseWatchOrder(currentAnime: any, relations: any[] = [
 
   const allNodesMap = new Map<number, {
     id: number;
+    slug?: string | null;
     title: string;
     format: string;
     startDateScore: number;
@@ -59,6 +61,7 @@ export function buildFranchiseWatchOrder(currentAnime: any, relations: any[] = [
   // Add current active anime as base
   allNodesMap.set(currentId, {
     id: currentId,
+    slug: currentAnime.slug || null,
     title: currentTitle,
     format: currentFormat,
     startDateScore: getReleaseScore(currentYear, currentAnime.aired?.prop?.from?.month, currentAnime.aired?.prop?.from?.day),
@@ -95,6 +98,7 @@ export function buildFranchiseWatchOrder(currentAnime: any, relations: any[] = [
 
         allNodesMap.set(nodeId, {
           id: nodeId,
+          slug: node.slug || null,
           title: nodeTitle,
           format: nodeFormat,
           startDateScore: score,
@@ -174,6 +178,7 @@ export function buildFranchiseWatchOrder(currentAnime: any, relations: any[] = [
     return {
       step: index + 1,
       id: item.id,
+      slug: item.slug || null,
       title: item.title,
       format: item.format,
       type: 'ANIME',

@@ -33,50 +33,12 @@ export default function SeasonalRomanceBanner({ animeList }: Props) {
     return () => clearInterval(timer);
   }, [list.length, isPaused]);
 
-  // Fetch TMDB 4K Logos and Cinema Backdrops for featured romance anime
-  useEffect(() => {
-    if (list.length === 0) return;
-
-    let isMounted = true;
-    const fetchVisuals = async () => {
-      const newLogos: Record<number, string> = {};
-      const newBackdrops: Record<number, string> = {};
-      const backendUrl = 
-        (typeof window !== 'undefined' && window.location.hostname !== 'localhost' && window.location.hostname !== '127.0.0.1')
-          ? 'https://animenationindia.onrender.com'
-          : (process.env.NEXT_PUBLIC_BACKEND_URL || 'https://animenationindia.onrender.com');
-
-      await Promise.all(
-        list.map(async (anime) => {
-          const title = toEnglishTitle(anime.title.english || anime.title.romaji);
-          const cleanTitle = encodeURIComponent(title.replace(/\s*\(TV\)/gi, '').replace(/[:\-_]/g, ' ').trim());
-          try {
-            const res = await fetch(`${backendUrl}/api/tmdb/hero?title=${cleanTitle}`);
-            if (res.ok) {
-              const json = await res.json();
-              if (json.data?.backdropUrl) newBackdrops[anime.id] = json.data.backdropUrl;
-              if (json.data?.logoUrl) newLogos[anime.id] = json.data.logoUrl;
-            }
-          } catch {}
-        })
-      );
-
-      if (isMounted) {
-        if (Object.keys(newLogos).length > 0) setLogosMap((prev) => ({ ...prev, ...newLogos }));
-        if (Object.keys(newBackdrops).length > 0) setBackdropsMap((prev) => ({ ...prev, ...newBackdrops }));
-      }
-    };
-
-    fetchVisuals();
-    return () => { isMounted = false; };
-  }, [list]);
-
   if (!currentAnime) return null;
 
   const title = toEnglishTitle(currentAnime.title.english || currentAnime.title.romaji);
-  const backgroundImage = backdropsMap[currentAnime.id] || currentAnime.bannerImage || currentAnime.coverImage?.extraLarge || currentAnime.coverImage?.large || '';
+  const backgroundImage = currentAnime.bannerImage || currentAnime.coverImage?.extraLarge || currentAnime.coverImage?.large || '';
   const coverImage = currentAnime.coverImage?.extraLarge || currentAnime.coverImage?.large || backgroundImage;
-  const linkId = currentAnime.idMal || currentAnime.id;
+  const linkId = (currentAnime as any).slug || currentAnime.idMal || currentAnime.id;
   const logoUrl = logosMap[currentAnime.id];
 
   const handlePrev = () => {
@@ -91,11 +53,11 @@ export default function SeasonalRomanceBanner({ animeList }: Props) {
     <section 
       onMouseEnter={() => setIsPaused(true)}
       onMouseLeave={() => setIsPaused(false)}
-      className="relative w-full overflow-hidden rounded-3xl border border-[#ff4dd2]/25 bg-gradient-to-r from-[#050716] via-[#050716]/90 to-transparent my-6 group shadow-[0_20px_50px_rgba(255,77,210,0.18)] hover:border-[#ff4dd2]/50 transition-all duration-500 select-none"
+      className="relative w-full overflow-hidden rounded-3xl border border-[#e8402a]/25 bg-gradient-to-r from-[#121114] via-[#121114]/90 to-transparent my-6 group shadow-[0_20px_50px_rgba(232,64,42,0.18)] hover:border-[#e8402a]/50 transition-all duration-500 select-none"
     >
       {/* 🌟 Ornate Pink Border Corners */}
-      <div className="absolute top-4 left-4 w-8 h-8 border-t-2 border-l-2 border-[#ff4dd2]/40 pointer-events-none z-20 rounded-tl-md"></div>
-      <div className="absolute bottom-4 right-4 w-8 h-8 border-b-2 border-r-2 border-[#ff4dd2]/40 pointer-events-none z-20 rounded-br-md"></div>
+      <div className="absolute top-4 left-4 w-8 h-8 border-t-2 border-l-2 border-[#e8402a]/40 pointer-events-none z-20 rounded-tl-md"></div>
+      <div className="absolute bottom-4 right-4 w-8 h-8 border-b-2 border-r-2 border-[#e8402a]/40 pointer-events-none z-20 rounded-br-md"></div>
 
       {/* 🌟 Background Backdrop Image with Smooth Vignette */}
       <div className="absolute inset-0 w-full h-full z-0 overflow-hidden">
@@ -108,8 +70,8 @@ export default function SeasonalRomanceBanner({ animeList }: Props) {
             className="absolute inset-0 w-full h-full object-cover object-center md:object-[center_25%] opacity-35 group-hover:scale-105 group-hover:opacity-45 transition-all duration-1000 ease-out filter contrast-[1.05] brightness-[0.9]"
           />
         )}
-        <div className="absolute inset-0 bg-gradient-to-r from-[#050716] via-[#050716]/90 md:via-[#050716]/75 to-transparent z-10" />
-        <div className="absolute inset-0 bg-gradient-to-t from-[#050716] via-[#050716]/30 to-transparent z-10" />
+        <div className="absolute inset-0 bg-gradient-to-r from-[#121114] via-[#121114]/90 md:via-[#121114]/75 to-transparent z-10" />
+        <div className="absolute inset-0 bg-gradient-to-t from-[#121114] via-[#121114]/30 to-transparent z-10" />
       </div>
 
       {/* 🌟 Content Layout */}
@@ -119,8 +81,8 @@ export default function SeasonalRomanceBanner({ animeList }: Props) {
           
           {/* 💖 Header Badges Bar */}
           <div className="flex flex-wrap items-center justify-center lg:justify-start gap-2 sm:gap-2.5 mb-3.5">
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-gradient-to-r from-rose-500/25 via-[#ff4dd2]/20 to-[#ff4dd2]/25 border border-[#ff4dd2]/40 text-[#ff4dd2] text-[10px] sm:text-[11px] font-black uppercase tracking-[0.18em] rounded-full shadow-[0_0_15px_rgba(255,77,210,0.35)] backdrop-blur-md">
-              <Heart size={12} className="fill-[#ff4dd2] text-[#ff4dd2] animate-pulse" />
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-gradient-to-r from-rose-500/25 via-[#e8402a]/20 to-[#e8402a]/25 border border-[#e8402a]/40 text-[#e8402a] text-[10px] sm:text-[11px] font-black uppercase tracking-[0.18em] rounded-full shadow-[0_0_15px_rgba(232,64,42,0.35)] backdrop-blur-md">
+              <Heart size={12} className="fill-[#e8402a] text-[#e8402a] animate-pulse" />
               FEATURED ROMANCE SPOTLIGHT
             </span>
 
@@ -174,7 +136,7 @@ export default function SeasonalRomanceBanner({ animeList }: Props) {
                 <Link
                   key={`${genreName}-${gIdx}`}
                   href={`/genre/${encodeURIComponent(genreName.toLowerCase())}`}
-                  className="text-[10px] sm:text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-white/10 hover:bg-[#ff4dd2] text-gray-200 hover:text-black border border-white/15 hover:border-[#ff4dd2] transition-all backdrop-blur-md"
+                  className="text-[10px] sm:text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-white/10 hover:bg-[#e8402a] text-gray-200 hover:text-black border border-white/15 hover:border-[#e8402a] transition-all backdrop-blur-md"
                 >
                   {genreName}
                 </Link>
@@ -192,14 +154,14 @@ export default function SeasonalRomanceBanner({ animeList }: Props) {
           <div className="flex flex-wrap gap-3 sm:gap-4 justify-center lg:justify-start items-center">
             <Link
               href={`/watch/${linkId}`}
-              className="inline-flex items-center gap-2 bg-gradient-to-r from-[#ff4dd2] to-[#ff7be0] hover:from-[#ff6ee0] hover:to-[#ff99ec] text-black font-extrabold py-2.5 sm:py-3 px-6 sm:px-8 rounded-xl text-xs sm:text-sm uppercase tracking-wider transition-all duration-300 shadow-[0_4px_20px_rgba(255,77,210,0.4)] hover:shadow-[0_4px_30px_rgba(255,77,210,0.6)] hover:scale-105 active:scale-95 cursor-pointer"
+              className="inline-flex items-center gap-2 bg-gradient-to-r from-[#e8402a] to-[#ff7be0] hover:from-[#ff6ee0] hover:to-[#ff99ec] text-black font-extrabold py-2.5 sm:py-3 px-6 sm:px-8 rounded-xl text-xs sm:text-sm uppercase tracking-wider transition-all duration-300 shadow-[0_4px_20px_rgba(232,64,42,0.4)] hover:shadow-[0_4px_30px_rgba(232,64,42,0.6)] hover:scale-105 active:scale-95 cursor-pointer"
             >
               <Play size={16} fill="currentColor" />
               Watch Now
             </Link>
 
             <Link
-              href={`/series/${linkId}`}
+              href={`/series/anime/${linkId}`}
               className="inline-flex items-center gap-2 bg-black/40 hover:bg-white/15 text-white border border-white/20 hover:border-white/40 font-bold py-2.5 sm:py-3 px-5 sm:px-6 rounded-xl text-xs sm:text-sm uppercase tracking-wider transition-all duration-300 backdrop-blur-md hover:scale-105 active:scale-95 cursor-pointer"
             >
               <Info size={16} />
@@ -217,14 +179,14 @@ export default function SeasonalRomanceBanner({ animeList }: Props) {
 
         {/* Right Column: Floating 3D Artwork Cover Card with Controls */}
         <div className="hidden lg:flex flex-col items-center gap-4 flex-shrink-0">
-          <div className="relative w-[190px] h-[270px] rounded-2xl overflow-hidden border-2 border-[#ff4dd2]/40 shadow-[0_20px_45px_rgba(255,77,210,0.3)] transform rotate-2 group-hover:rotate-0 transition-all duration-500 group/poster">
+          <div className="relative w-[190px] h-[270px] rounded-2xl overflow-hidden border-2 border-[#e8402a]/40 shadow-[0_20px_45px_rgba(232,64,42,0.3)] transform rotate-2 group-hover:rotate-0 transition-all duration-500 group/poster">
             <img
               src={coverImage}
               alt={title}
               className="w-full h-full object-cover group-hover/poster:scale-105 transition-transform duration-500"
             />
             <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent" />
-            <div className="absolute top-2.5 right-2.5 px-2.5 py-0.5 bg-black/70 border border-[#ff4dd2]/40 text-[#ff4dd2] text-[10px] font-black rounded-full backdrop-blur-md">
+            <div className="absolute top-2.5 right-2.5 px-2.5 py-0.5 bg-black/70 border border-[#e8402a]/40 text-[#e8402a] text-[10px] font-black rounded-full backdrop-blur-md">
               #{currentIndex + 1}
             </div>
             <div className="absolute bottom-2.5 left-2.5 right-2.5 text-center">
@@ -240,7 +202,7 @@ export default function SeasonalRomanceBanner({ animeList }: Props) {
               <button
                 onClick={handlePrev}
                 aria-label="Previous romance anime"
-                className="w-7 h-7 rounded-full bg-white/10 hover:bg-[#ff4dd2] hover:text-black text-white flex items-center justify-center transition-all cursor-pointer"
+                className="w-7 h-7 rounded-full bg-white/10 hover:bg-[#e8402a] hover:text-black text-white flex items-center justify-center transition-all cursor-pointer"
               >
                 <ChevronLeft size={16} />
               </button>
@@ -252,7 +214,7 @@ export default function SeasonalRomanceBanner({ animeList }: Props) {
                     onClick={() => setCurrentIndex(idx)}
                     aria-label={`Go to romance slide ${idx + 1}`}
                     className={`h-1.5 rounded-full transition-all duration-300 cursor-pointer ${
-                      currentIndex === idx ? 'w-5 bg-[#ff4dd2] shadow-[0_0_8px_#ff4dd2]' : 'w-1.5 bg-white/30 hover:bg-white/60'
+                      currentIndex === idx ? 'w-5 bg-[#e8402a] shadow-[0_0_8px_#e8402a]' : 'w-1.5 bg-white/30 hover:bg-white/60'
                     }`}
                   />
                 ))}
@@ -261,7 +223,7 @@ export default function SeasonalRomanceBanner({ animeList }: Props) {
               <button
                 onClick={handleNext}
                 aria-label="Next romance anime"
-                className="w-7 h-7 rounded-full bg-white/10 hover:bg-[#ff4dd2] hover:text-black text-white flex items-center justify-center transition-all cursor-pointer"
+                className="w-7 h-7 rounded-full bg-white/10 hover:bg-[#e8402a] hover:text-black text-white flex items-center justify-center transition-all cursor-pointer"
               >
                 <ChevronRight size={16} />
               </button>
@@ -278,7 +240,7 @@ export default function SeasonalRomanceBanner({ animeList }: Props) {
               key={`mob-dot-${idx}`}
               onClick={() => setCurrentIndex(idx)}
               className={`h-1.5 rounded-full transition-all duration-300 cursor-pointer ${
-                currentIndex === idx ? 'w-5 bg-[#ff4dd2]' : 'w-1.5 bg-white/20'
+                currentIndex === idx ? 'w-5 bg-[#e8402a]' : 'w-1.5 bg-white/20'
               }`}
             />
           ))}

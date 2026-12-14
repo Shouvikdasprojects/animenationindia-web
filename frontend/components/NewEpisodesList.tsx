@@ -1,13 +1,13 @@
- 
 'use client';
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { ChevronRight, PlaySquare } from 'lucide-react';
+import { ChevronRight, Play } from 'lucide-react';
 
 interface EpisodeData {
   id: number;
   idMal: number | null;
+  slug?: string;
   title: {
     english?: string | null;
     romaji?: string | null;
@@ -21,18 +21,19 @@ interface EpisodeData {
 }
 
 export default function NewEpisodesList({ episodes }: { episodes: EpisodeData[] }) {
-  const [showCount, setShowCount] = useState(12); // Show 12 by default (4 rows of 3)
+  const [showCount, setShowCount] = useState(12);
 
-  // Format timestamp to 12-hour time
   const formatTime = (timestamp?: number) => {
     if (!timestamp) return 'TBA';
     const date = new Date(timestamp * 1000);
-    return date.toLocaleTimeString('en-US', {
-      timeZone: 'Asia/Kolkata',
-      hour: 'numeric',
-      minute: '2-digit',
-      hour12: true
-    }).toLowerCase();
+    return date
+      .toLocaleTimeString('en-US', {
+        timeZone: 'Asia/Kolkata',
+        hour: 'numeric',
+        minute: '2-digit',
+        hour12: true,
+      })
+      .toLowerCase();
   };
 
   const visibleEpisodes = episodes.slice(0, showCount);
@@ -41,25 +42,31 @@ export default function NewEpisodesList({ episodes }: { episodes: EpisodeData[] 
   if (!episodes || episodes.length === 0) return null;
 
   return (
-    <div className="w-full mb-12">
-      {/* Header */}
-      <div className="flex justify-between items-center border-b border-gray-800 pb-4 mb-4">
+    <section className="w-full">
+      {/* Aniwaves Editorial Header */}
+      <div className="flex items-end justify-between gap-4 border-b border-[#f3e9d6]/10 pb-4 mb-6">
         <div className="flex items-center gap-3">
-          <PlaySquare className="text-white" size={28} />
-          <h2 className="text-2xl md:text-3xl font-bold text-white tracking-wide">
-            New Episodes
-          </h2>
+          <div className="flex flex-col items-center pr-3 border-r-2 border-[#e8402a] leading-none">
+            <span className="text-[10px] font-black tracking-[0.14em] text-[#d9a93f]">
+              TODAY
+            </span>
+          </div>
+          <div>
+            <h2 className="font-editorial text-2xl sm:text-3xl font-black text-[#f3ede3] tracking-tight leading-tight">
+              New Episodes
+            </h2>
+          </div>
         </div>
-        <Link href="/schedule" className="hidden md:flex items-center gap-1 text-xs md:text-sm font-semibold text-gray-400 hover:text-white transition-colors uppercase tracking-wider">
-          View Release Calendar <ChevronRight size={16} />
+        <Link
+          href="/schedule"
+          className="inline-flex items-center gap-1 text-xs font-bold text-[#d9a93f] hover:text-[#e8402a] transition-colors shrink-0"
+        >
+          Release calendar <ChevronRight size={14} />
         </Link>
       </div>
 
-      {/* Subheader */}
-      <h3 className="text-lg md:text-xl font-bold text-white mb-6">Today</h3>
-
-      {/* Grid of List Items */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-4">
+      {/* Sharp Editorial 3-Column Grid */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
         {visibleEpisodes.map((ep: any, idx) => {
           let rawTitle = '';
           if (typeof ep?.title === 'string' && ep.title.trim()) {
@@ -82,34 +89,42 @@ export default function NewEpisodesList({ episodes }: { episodes: EpisodeData[] 
           const type = ep?.format === 'TV' ? 'Sub | Dub' : 'Subtitled';
 
           return (
-            <Link 
-              href={`/series/${ep?.idMal || ep?.id}`} 
-              key={`${ep?.id || idx}-${idx}`}
-              className="flex items-center gap-4 group p-2 rounded hover:bg-white/5 transition-colors"
+            <Link
+              href={`/series/anime/${ep?.slug || ep?.idMal || ep?.id}`}
+              key={`${ep?.slug || ep?.id || idx}-${idx}`}
+              className="group flex items-center gap-3.5 p-2.5 rounded-[6px] bg-[#19171b] border border-[#f3e9d6]/10 hover:border-[#d9a93f]/55 transition-all"
             >
-              {/* Thumbnail */}
-              <div className="relative w-32 h-20 md:w-36 md:h-20 shrink-0 rounded overflow-hidden shadow-lg border border-gray-800">
-                <img src={ep.coverImage?.large || '/placeholder.png'} alt={title} loading="lazy" className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
+              {/* 16:9 Thumbnail */}
+              <div className="relative w-32 h-20 shrink-0 rounded-[4px] overflow-hidden bg-[#121114] border border-[#f3e9d6]/10">
+                <img
+                  src={ep.coverImage?.large || '/ani-logo.png'}
+                  alt={title}
+                  loading="lazy"
+                  onError={(e) => {
+                    (e.currentTarget as HTMLImageElement).src = '/ani-logo.png';
+                  }}
+                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                />
                 <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-                  <div className="w-8 h-8 rounded-full bg-orange-500/80 flex items-center justify-center pl-1">
-                    <PlaySquare size={16} className="text-white" />
-                  </div>
+                  <span className="w-8 h-8 rounded-full bg-[#e8402a] flex items-center justify-center shadow-lg">
+                    <Play size={13} className="text-white fill-white ml-0.5" />
+                  </span>
                 </div>
               </div>
 
-              {/* Details */}
-              <div className="flex flex-col justify-between h-full py-1 flex-1 min-w-0">
-                <h4 className="text-sm font-bold text-gray-200 group-hover:text-orange-400 transition-colors line-clamp-2 leading-snug">
+              {/* Meta */}
+              <div className="flex flex-col justify-between h-full py-0.5 flex-1 min-w-0">
+                <h4 className="text-sm font-bold text-[#f3ede3] group-hover:text-[#d9a93f] transition-colors line-clamp-2 leading-snug">
                   {formattedTitle}
                 </h4>
-                <div className="mt-auto flex justify-between items-end">
-                  <div className="flex flex-col text-xs text-gray-400 mt-2">
-                    {ep.airingEpisode ? `Episode ${ep.airingEpisode}` : 'Latest Episode'}
-                    <span className="text-gray-500 mt-0.5">{type}</span>
+                <div className="mt-2 flex justify-between items-end gap-2">
+                  <div className="flex flex-col text-[11px] text-[#a8a096]">
+                    <span>{ep.airingEpisode ? `Episode ${ep.airingEpisode}` : 'Latest Episode'}</span>
+                    <span className="text-[#8d857b]">{type}</span>
                   </div>
-                  <div suppressHydrationWarning className="text-xs font-semibold text-[#ff4dd2]">
+                  <span suppressHydrationWarning className="text-xs font-black text-[#d9a93f] shrink-0">
                     {formatTime(ep.airingAt)}
-                  </div>
+                  </span>
                 </div>
               </div>
             </Link>
@@ -117,20 +132,24 @@ export default function NewEpisodesList({ episodes }: { episodes: EpisodeData[] 
         })}
       </div>
 
-      {/* Show More Button */}
-      {hasMore && (
-        <button 
-          onClick={() => setShowCount(prev => prev + 12)}
-          className="w-full mt-6 py-3 bg-[#1A1A24] hover:bg-[#252533] text-gray-300 hover:text-white text-xs font-bold uppercase tracking-widest transition-colors rounded shadow"
+      {/* Sharp Editorial Actions */}
+      <div className="flex flex-col sm:flex-row gap-3 mt-6">
+        {hasMore && (
+          <button
+            type="button"
+            onClick={() => setShowCount((prev) => prev + 12)}
+            className="flex-1 py-3 rounded-[4px] bg-[#19171b] hover:bg-[#232027] border border-[#f3e9d6]/12 text-[#f3ede3] text-xs font-black uppercase tracking-[0.14em] transition-colors cursor-pointer"
+          >
+            Show More Episodes
+          </button>
+        )}
+        <Link
+          href="/schedule"
+          className="flex-1 py-3 rounded-[4px] bg-[#e8402a] hover:bg-[#d23a24] text-white text-center text-xs font-black uppercase tracking-[0.14em] transition-colors"
         >
-          Show More
-        </button>
-      )}
-
-      {/* Bottom Release Calendar Banner */}
-      <Link href="/schedule" className="block w-full mt-6 py-4 bg-[#1e293b] hover:bg-[#334155] border border-gray-700 text-center text-gray-200 hover:text-white text-xs md:text-sm font-bold uppercase tracking-widest transition-colors rounded shadow-lg">
-        View Release Calendar
-      </Link>
-    </div>
+          View Release Calendar
+        </Link>
+      </div>
+    </section>
   );
 }

@@ -15,7 +15,7 @@ const dedupe = (arr: any[]) => {
   if (!Array.isArray(arr)) return [];
   const seen = new Set();
   return arr.filter((item) => {
-    const id = item?.id || item?.idMal || item?.media?.id;
+    const id = item?.slug || item?.id || item?.idMal || item?.media?.id;
     if (!id) return true;
     if (seen.has(id)) return false;
     seen.add(id);
@@ -95,7 +95,7 @@ export default function HomePopularSlidersClient({ currentYear }: HomePopularSli
           title="All-Time Popular Anime"
           data={data.topAnime as any}
           type="anime"
-          viewAllLink="/popular"
+          viewAllLink="/anime/popular"
         />
       )}
 

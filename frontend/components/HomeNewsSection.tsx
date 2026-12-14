@@ -52,14 +52,14 @@ export default function HomeNewsSection({ news, onRetry, isError = false }: Home
       {/* Header Row */}
       <div className="flex items-center justify-between border-b border-white/10 pb-3 mb-6">
         <div className="flex items-center gap-2">
-          <Megaphone className="w-6 h-6 text-[#ff4dd2]" />
+          <Megaphone className="w-6 h-6 text-[#e8402a]" />
           <h2 className="text-xl md:text-2xl font-black uppercase tracking-wider font-bebas text-white">
             Anime Nation News
           </h2>
         </div>
         <Link 
           href="/news" 
-          className="flex items-center gap-1 text-xs md:text-sm font-bold text-gray-400 hover:text-[#ff4dd2] transition-colors uppercase tracking-wider"
+          className="flex items-center gap-1 text-xs md:text-sm font-bold text-gray-400 hover:text-[#e8402a] transition-colors uppercase tracking-wider"
         >
           View All
           <ChevronRight className="w-4 h-4" />
@@ -71,7 +71,7 @@ export default function HomeNewsSection({ news, onRetry, isError = false }: Home
         
         {/* Column 1: Top News (5/12 width) */}
         <div className="md:col-span-5 flex flex-col gap-6">
-          <h3 className="text-sm font-extrabold uppercase text-gray-400 tracking-wider border-l-2 border-[#ff4dd2] pl-3">
+          <h3 className="text-sm font-extrabold uppercase text-gray-400 tracking-wider border-l-2 border-[#e8402a] pl-3">
             Top News
           </h3>
           
@@ -83,7 +83,7 @@ export default function HomeNewsSection({ news, onRetry, isError = false }: Home
                 </Link>
                 <div className="flex flex-col gap-1">
                   <Link href={`/news/${item.id}`}>
-                    <h4 className="text-base font-bold leading-snug text-white group-hover:text-[#ff4dd2] transition-colors line-clamp-2">
+                    <h4 className="text-base font-bold leading-snug text-white group-hover:text-[#e8402a] transition-colors line-clamp-2">
                       {item.title}
                     </h4>
                   </Link>
@@ -103,7 +103,7 @@ export default function HomeNewsSection({ news, onRetry, isError = false }: Home
 
         {/* Column 2: Latest News (7/12 width) */}
         <div className="md:col-span-7 flex flex-col gap-6">
-          <h3 className="text-sm font-extrabold uppercase text-gray-400 tracking-wider border-l-2 border-[#ff4dd2] pl-3">
+          <h3 className="text-sm font-extrabold uppercase text-gray-400 tracking-wider border-l-2 border-[#e8402a] pl-3">
             Latest
           </h3>
           
@@ -118,7 +118,7 @@ export default function HomeNewsSection({ news, onRetry, isError = false }: Home
                 {/* Text Content */}
                 <div className="flex flex-col gap-1 min-w-0">
                   <Link href={`/news/${item.id}`}>
-                    <h4 className="text-base font-bold leading-tight text-white group-hover:text-[#ff4dd2] transition-colors line-clamp-2">
+                    <h4 className="text-base font-bold leading-tight text-white group-hover:text-[#e8402a] transition-colors line-clamp-2">
                       {item.title}
                     </h4>
                   </Link>

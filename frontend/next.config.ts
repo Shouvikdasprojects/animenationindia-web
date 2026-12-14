@@ -15,6 +15,9 @@ const withPWA = withPWAInit({
 });
 
 const nextConfig: NextConfig = {
+  experimental: {
+    agentUpgrade: 'security',
+  },
   serverExternalPackages: [],
   outputFileTracingExcludes: {
     '*': [

@@ -206,27 +206,34 @@ export default function Navbar() {
     router.refresh();
   };
 
-  const navLinks = [
-    { name: 'Home', path: '/home', icon: Home },
-    { name: 'New', path: '/new', icon: Sparkles },
-    { name: 'Read', path: '/read', icon: BookOpen },
-    { name: 'Popular', path: '/popular', icon: Flame },
-    { name: 'Simulcast', path: '/simulcast', icon: MonitorPlay },
-    { name: 'Genres', path: '/genres', icon: Layers },
-    { name: 'Schedule', path: '/schedule', icon: CalendarDays },
-    { name: 'News', path: '/news', icon: Newspaper },
-    { name: 'Contact', path: '/contact', icon: Mail },
-  ];
+  const navLinks =
+    pathname === '/home'
+      ? [
+          { name: 'News', path: '/news', icon: Newspaper },
+          { name: 'Articles', path: '/articles', icon: BookOpen },
+          { name: 'Contact', path: '/contact', icon: Mail },
+        ]
+      : [
+          { name: 'Home', path: '/home', icon: Home },
+          { name: 'Anime', path: '/anime', icon: MonitorPlay },
+          { name: 'Manga', path: '/manga', icon: BookOpen },
+          { name: 'Manhwa', path: '/manhwa', icon: Flame },
+          { name: 'Manhua', path: '/manhua', icon: Layers },
+          { name: 'Novels', path: '/novels', icon: Sparkles },
+          { name: 'Web Novels', path: '/webnovels', icon: BookOpen },
+          { name: 'News', path: '/news', icon: Newspaper },
+          { name: 'Articles', path: '/articles', icon: BookOpen },
+          { name: 'Contact', path: '/contact', icon: Mail },
+        ];
 
   const isActive = (path: string) => {
     if (path === '/home' || path === '/') {
       return pathname === '/' || pathname === '/home';
     }
-    if (path === '/read') {
-      return pathname.startsWith('/read') || pathname.startsWith('/manga');
-    }
-    return pathname.startsWith(path);
+    return pathname === path || pathname.startsWith(`${path}/`);
   };
+
+  if (pathname === '/') return null;
 
   return (
     <>
@@ -261,22 +268,21 @@ export default function Navbar() {
       {/* ========================================================================= */}
       <header 
         className={`fixed top-0 left-0 w-full z-[100] transition-all duration-300 ease-out ${
-          pathname === '/' ? 'md:hidden' : ''
-        } ${
           isNavVisible ? 'translate-y-0' : '-translate-y-full md:translate-y-0'
         } ${
           isScrolled 
-            ? 'bg-[#050716] md:bg-[#050716]/98 backdrop-blur-2xl border-b border-[#ff4dd2]/30 shadow-[0_8px_32px_rgba(0,0,0,0.85),0_0_20px_rgba(255,77,210,0.12)]' 
-            : 'bg-[#050716] md:bg-[#050716]/95 backdrop-blur-2xl border-b border-white/10 shadow-[0_10px_30px_rgba(0,0,0,0.7)]'
+            ? 'bg-[#121114]/98 backdrop-blur-2xl border-b border-[#ff4dd2]/30 shadow-[0_8px_32px_rgba(0,0,0,0.85),0_0_20px_rgba(255,77,210,0.12)]' 
+            : 'bg-[#121114]/90 backdrop-blur-2xl border-b border-[#d9a93f]/20 shadow-[0_10px_30px_rgba(0,0,0,0.7)]'
         }`}
       >
         <div className="w-full px-3.5 sm:px-6 md:px-8 xl:px-12 h-[68px] sm:h-[72px] flex items-center justify-between relative">
           
-          {/* Subtle Glowing Bottom Accent Line */}
+          {/* Subtle Glowing Gold-Pink Bottom Hairline (Aniwaves + Glass) */}
           <div 
-            className={`absolute bottom-0 left-0 w-full h-[1px] bg-gradient-to-r from-transparent via-[#ff4dd2]/80 to-transparent transition-opacity duration-500 ${
-              isScrolled ? 'opacity-100' : 'opacity-0'
-            }`} 
+            className="absolute bottom-0 left-0 w-full h-[1px]"
+            style={{
+              background: 'linear-gradient(90deg, transparent, rgba(217,169,63,0.45) 20%, rgba(255,77,210,0.6) 50%, rgba(217,169,63,0.45) 80%, transparent)',
+            }}
           />
         
           {/* 🌟 Left: Brand Logo & Desktop Nav Links */}
@@ -288,20 +294,20 @@ export default function Navbar() {
               <div className="relative w-9 h-9 sm:w-10 sm:h-10 rounded-full overflow-hidden shadow-[0_0_15px_rgba(255,77,210,0.5),inset_0_2px_4px_rgba(255,255,255,0.3)] bg-gradient-to-b from-gray-800 to-gray-900 flex items-center justify-center text-xs text-center border border-[#ff4dd2]/40 group-hover:scale-105 transition-transform shrink-0">
                 <Image src="/ani-logo.png" alt="Anime Nation India Logo" fill sizes="40px" priority className="object-contain" />
               </div>
-              <span className="font-orbitron hidden sm:block text-base lg:text-[19px] text-transparent bg-clip-text bg-gradient-to-b from-[#ffffff] via-white to-[#ff4dd2] tracking-wide transition-all duration-300 drop-shadow-[0_4px_12px_rgba(255,77,210,0.5)] font-black">
+              <span className="font-orbitron hidden 2xl:block text-base text-transparent bg-clip-text bg-gradient-to-b from-[#ffffff] via-white to-[#ff4dd2] tracking-wide transition-all duration-300 drop-shadow-[0_4px_12px_rgba(255,77,210,0.5)] font-black whitespace-nowrap">
                 Anime Nation India
               </span>
             </Link>
 
-            {/* Desktop Navigation Links */}
-            <nav className="hidden lg:flex items-center h-full gap-0.5 xl:gap-1.5">
+            {/* Desktop Navigation Links (Single Clean Row) */}
+            <nav className="hidden md:flex items-center h-full gap-1">
               {navLinks.map((link) => {
                 const active = isActive(link.path);
                 return (
                   <Link 
                     key={link.name} 
                     href={link.path} 
-                    className={`relative px-3 xl:px-3.5 py-1.5 rounded-lg font-bold text-[14px] xl:text-[15px] transition-all select-none touch-manipulation group ${
+                    className={`relative px-1.5 xl:px-2.5 py-1.5 rounded-lg font-bold text-[12px] xl:text-[13px] whitespace-nowrap transition-all select-none touch-manipulation group ${
                       active
                         ? 'bg-white/10 border border-white/15 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.15)]'
                         : 'text-gray-400 hover:text-white hover:bg-white/5 border border-transparent'
@@ -537,12 +543,12 @@ export default function Navbar() {
                       </Link>
 
                       <Link 
-                        href="/read" 
+                        href="/manga" 
                         onClick={() => setIsProfileOpen(false)}
                         className="flex items-center gap-3 px-3 py-2 rounded-xl text-[13.5px] font-bold text-gray-200 hover:text-white hover:bg-white/10 transition-all group"
                       >
                         <BookOpen size={17} className="text-emerald-400 group-hover:scale-110 transition-transform" />
-                        <span>Read</span>
+                        <span>Manga &amp; Manhwa</span>
                       </Link>
 
                       <Link 
@@ -587,7 +593,34 @@ export default function Navbar() {
                         className="flex items-center gap-3 px-3 py-2 rounded-xl text-[13.5px] font-bold text-gray-200 hover:text-white hover:bg-white/10 transition-all group"
                       >
                         <Newspaper size={17} className="text-blue-400 group-hover:scale-110 transition-transform" />
-                        <span>News</span>
+                        <span>News &amp; Articles</span>
+                      </Link>
+
+                      <Link 
+                        href="/articles" 
+                        onClick={() => setIsProfileOpen(false)}
+                        className="flex items-center gap-3 px-3 py-2 rounded-xl text-[13.5px] font-bold text-gray-200 hover:text-white hover:bg-white/10 transition-all group"
+                      >
+                        <BookOpen size={17} className="text-purple-400 group-hover:scale-110 transition-transform" />
+                        <span>Editorial Articles</span>
+                      </Link>
+
+                      <Link 
+                        href="/awards" 
+                        onClick={() => setIsProfileOpen(false)}
+                        className="flex items-center gap-3 px-3 py-2 rounded-xl text-[13.5px] font-bold text-gray-200 hover:text-white hover:bg-white/10 transition-all group"
+                      >
+                        <Award size={17} className="text-amber-400 group-hover:scale-110 transition-transform" />
+                        <span>Anime Awards</span>
+                      </Link>
+
+                      <Link 
+                        href="/music" 
+                        onClick={() => setIsProfileOpen(false)}
+                        className="flex items-center gap-3 px-3 py-2 rounded-xl text-[13.5px] font-bold text-gray-200 hover:text-white hover:bg-white/10 transition-all group"
+                      >
+                        <Sparkles size={17} className="text-[#ff4dd2] group-hover:scale-110 transition-transform" />
+                        <span>Music Vault</span>
                       </Link>
                     </div>
 
@@ -600,15 +633,6 @@ export default function Navbar() {
                       >
                         <MessageSquare size={17} className="text-emerald-400 group-hover:scale-110 transition-transform" />
                         <span>Community &amp; Chat</span>
-                      </Link>
-
-                      <Link 
-                        href="/watch-party" 
-                        onClick={() => setIsProfileOpen(false)}
-                        className="flex items-center gap-3 px-3 py-2 rounded-xl text-[13.5px] font-bold text-cyan-400 hover:text-cyan-300 hover:bg-cyan-500/10 transition-all group"
-                      >
-                        <Users size={17} className="text-cyan-400 group-hover:scale-110 transition-transform" />
-                        <span>Watch Party Room</span>
                       </Link>
 
                       <Link 
@@ -710,30 +734,6 @@ export default function Navbar() {
               </AnimatePresence>
             </div>
 
-          </div>
-        </div>
-
-        {/* ========================================================================= */}
-        {/* 🌟 MOBILE HORIZONTAL PILLS QUICK-BAR (TOUCH-FRIENDLY SWIPE)               */}
-        {/* ========================================================================= */}
-        <div className="lg:hidden border-t border-white/10 bg-[#050716] px-3 py-1.5 shadow-md">
-          <div className="flex snap-x snap-mandatory gap-1.5 overflow-x-auto scrollbar-hide touch-pan-x">
-            {navLinks.map((item) => {
-              const active = isActive(item.path);
-              return (
-                <Link
-                  key={item.path}
-                  href={item.path}
-                  className={`shrink-0 rounded-full px-3 py-1 text-center text-xs font-bold transition-all select-none touch-manipulation active:scale-95 ${
-                    active
-                      ? 'bg-[#ff4dd2] text-white shadow-[0_0_12px_rgba(255,77,210,0.6)] font-black'
-                      : 'bg-white/5 text-gray-300 hover:bg-white/10 hover:text-white border border-white/5'
-                  }`}
-                >
-                  {item.name}
-                </Link>
-              );
-            })}
           </div>
         </div>
       </header>

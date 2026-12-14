@@ -17,16 +17,16 @@ interface ReadNavTab {
 
 const READ_TABS: ReadNavTab[] = [
   {
-    id: 'all',
-    href: '/read',
-    label: 'All Hub',
-    sublabel: 'Universal Showcase',
+    id: 'home',
+    href: '/home',
+    label: 'Portal',
+    sublabel: 'Choose Universe',
     icon: Layers,
     color: '#ff4dd2',
   },
   {
     id: 'manga',
-    href: '/read/manga',
+    href: '/manga',
     label: 'Manga',
     sublabel: 'Japanese Classics',
     flag: '🇯🇵',
@@ -36,7 +36,7 @@ const READ_TABS: ReadNavTab[] = [
   },
   {
     id: 'manhwa',
-    href: '/read/manhwa',
+    href: '/manhwa',
     label: 'Manhwa',
     sublabel: 'Korean Webtoons',
     flag: '🇰🇷',
@@ -46,7 +46,7 @@ const READ_TABS: ReadNavTab[] = [
   },
   {
     id: 'manhua',
-    href: '/read/manhua',
+    href: '/manhua',
     label: 'Manhua',
     sublabel: 'Chinese Cultivation',
     flag: '🇨🇳',
@@ -56,7 +56,7 @@ const READ_TABS: ReadNavTab[] = [
   },
   {
     id: 'novels',
-    href: '/read/novels',
+    href: '/novels',
     label: 'Light Novels',
     sublabel: 'Web Fiction & Lore',
     flag: '📖',
@@ -70,8 +70,8 @@ export default function ReadHubNavigation() {
   const pathname = usePathname();
 
   const isActive = (tabHref: string) => {
-    if (tabHref === '/read') {
-      return pathname === '/read';
+    if (tabHref === '/home') {
+      return pathname === '/home';
     }
     return pathname.startsWith(tabHref);
   };

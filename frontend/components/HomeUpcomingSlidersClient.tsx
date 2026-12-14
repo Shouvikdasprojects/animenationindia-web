@@ -74,7 +74,7 @@ export default function HomeUpcomingSlidersClient() {
           title="Upcoming Seasonal Anime"
           data={data.upcoming as any}
           type="anime"
-          viewAllLink="/upcoming"
+          viewAllLink="/anime/upcoming"
         />
       )}
 

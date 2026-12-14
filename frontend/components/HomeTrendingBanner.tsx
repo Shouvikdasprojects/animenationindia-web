@@ -30,20 +30,20 @@ export default function HomeTrendingBanner({ anime, subtitle }: TrendingBannerPr
 
   const title = toEnglishTitle(anime.title.english || anime.title.romaji);
   const backgroundImage = anime.bannerImage || anime.coverImage?.extraLarge || anime.coverImage?.large || '';
-  const linkId = anime.idMal || anime.id;
+  const linkId = (anime as any).slug || anime.idMal || anime.id;
 
   return (
-    <section className="relative w-full overflow-hidden rounded-3xl border border-white/5 bg-gradient-to-r from-[#050716] via-[#050716]/80 to-transparent my-10 group shadow-[0_20px_50px_rgba(0,0,0,0.5)] cursor-pointer hover:border-white/10 transition-colors">
+    <section className="relative w-full overflow-hidden rounded-3xl border border-white/5 bg-gradient-to-r from-[#121114] via-[#121114]/80 to-transparent my-10 group shadow-[0_20px_50px_rgba(0,0,0,0.5)] cursor-pointer hover:border-white/10 transition-colors">
       {/* Clickable Overlay Link to Details Page */}
       <Link
-        href={`/series/${linkId}`}
+        href={`/series/anime/${linkId}`}
         className="absolute inset-0 z-10"
         aria-label={`View details for ${title}`}
       />
 
       {/* Ornate Gold Border Corners (matching the screenshot theme) */}
-      <div className="absolute top-4 left-4 w-8 h-8 border-t-2 border-l-2 border-[#ff4dd2]/30 pointer-events-none z-20 rounded-tl-md"></div>
-      <div className="absolute bottom-4 right-4 w-8 h-8 border-b-2 border-r-2 border-[#ff4dd2]/30 pointer-events-none z-20 rounded-br-md"></div>
+      <div className="absolute top-4 left-4 w-8 h-8 border-t-2 border-l-2 border-[#e8402a]/30 pointer-events-none z-20 rounded-tl-md"></div>
+      <div className="absolute bottom-4 right-4 w-8 h-8 border-b-2 border-r-2 border-[#e8402a]/30 pointer-events-none z-20 rounded-br-md"></div>
 
       {/* Background Image */}
       <div className="absolute inset-0 w-full h-full z-0">
@@ -56,15 +56,15 @@ export default function HomeTrendingBanner({ anime, subtitle }: TrendingBannerPr
           />
         )}
         {/* Dark overlays to ensure text readability */}
-        <div className="absolute inset-0 bg-gradient-to-r from-[#050716] via-[#050716]/85 to-transparent z-10" />
-        <div className="absolute inset-0 bg-gradient-to-t from-[#050716] via-transparent to-transparent z-10" />
+        <div className="absolute inset-0 bg-gradient-to-r from-[#121114] via-[#121114]/85 to-transparent z-10" />
+        <div className="absolute inset-0 bg-gradient-to-t from-[#121114] via-transparent to-transparent z-10" />
       </div>
 
       {/* Content Container (pointer-events-none allows clicks to pass through to the overlay link) */}
       <div className="relative z-20 px-8 py-10 md:py-16 md:px-16 flex flex-col md:flex-row items-center justify-between gap-8 w-full pointer-events-none">
         {/* Left Side: Info */}
         <div className="flex flex-col items-center md:items-start text-center md:text-left max-w-2xl">
-          <span className="text-[#ff4dd2] text-xs font-black tracking-[0.25em] uppercase mb-3 drop-shadow-md">
+          <span className="text-[#e8402a] text-xs font-black tracking-[0.25em] uppercase mb-3 drop-shadow-md">
             {subtitle || "★ Trending This Season"}
           </span>
           <h2 className="text-3xl md:text-5xl font-bebas text-white tracking-wide leading-none uppercase mb-4 drop-shadow-lg">
@@ -85,7 +85,7 @@ export default function HomeTrendingBanner({ anime, subtitle }: TrendingBannerPr
               Watch Now
             </Link>
             <Link
-              href={`/series/${linkId}`}
+              href={`/series/anime/${linkId}`}
               className="relative z-30 inline-flex items-center gap-2 bg-white/5 hover:bg-white/10 text-white border border-white/10 hover:border-white/20 font-extrabold py-3 px-8 rounded-full text-sm uppercase tracking-wider transition-all duration-300 backdrop-blur-md cursor-pointer"
             >
               <Info size={16} />
