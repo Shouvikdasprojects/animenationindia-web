@@ -5,15 +5,23 @@ import * as schema from '@/lib/db/schema';
 
 const baseURL = process.env.BETTER_AUTH_URL || process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000';
 
-const trustedOrigins = [
-  baseURL,
-  'http://localhost:3000',
-  'http://127.0.0.1:3000',
-  'https://animenationindia.online',
-  'https://www.animenationindia.online',
-  'https://animenationindia.animenationindia-global.workers.dev',
-  'https://animenationindia.vercel.app',
-];
+const extraTrustedOrigins = (process.env.TRUSTED_ORIGINS || '')
+  .split(',')
+  .map((o) => o.trim())
+  .filter(Boolean);
+
+const trustedOrigins = Array.from(
+  new Set([
+    baseURL,
+    'http://localhost:3000',
+    'http://127.0.0.1:3000',
+    'https://animenationindia.online',
+    'https://www.animenationindia.online',
+    'https://animenationindia.animenationindia-global.workers.dev',
+    'https://animenationindia.vercel.app',
+    ...extraTrustedOrigins,
+  ])
+);
 
 export const auth = betterAuth({
   database: drizzleAdapter(db, {

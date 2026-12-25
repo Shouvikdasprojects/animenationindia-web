@@ -3,8 +3,7 @@ const ANINEXUS_BASE =
   process.env.ANINEXUS_API_URL ||
   'https://ani-nexus.onrender.com';
 
-const INTERNAL_KEY =
-  process.env.ANINEXUS_INTERNAL_KEY || 'ani_internal_animenationindia_2026_x99';
+const INTERNAL_KEY = process.env.ANINEXUS_INTERNAL_KEY || '';
 
 export async function nexusFetch<T = any>(
   path: string,

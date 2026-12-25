@@ -24,14 +24,12 @@
   "vars": {
     "NEXT_PUBLIC_ANINEXUS_URL": "https://ani-nexus.onrender.com",
     "NEXT_PUBLIC_BACKEND_URL": "https://animenationindia.onrender.com",
-    "ANINEXUS_INTERNAL_KEY": "ani_internal_animenationindia_2026_x99",
     "NEXT_PUBLIC_SITE_URL": "https://www.animenationindia.online",
     "NEXT_PUBLIC_APP_URL": "https://www.animenationindia.online",
     "BETTER_AUTH_URL": "https://www.animenationindia.online",
     "SUPPORT_EMAIL": "animenationindia.support@gmail.com",
     "GLOBAL_EMAIL": "animenationindia.global@gmail.com",
-    "GMAIL_WEBHOOK_URL": "https://script.google.com/macros/s/AKfycbxCAKTPZ3cGtI0SumtuFxFj4SvUkDIN9D3Xf7rbHB0HcFqEjTmO3aqJ_hPT7JDgfhyEGQ/exec",
-    "GMAIL_WEBHOOK_SECRET": "ANI_SECURE_AUTH_KEY_2026"
+    "GMAIL_WEBHOOK_URL": "https://script.google.com/macros/s/AKfycbxCAKTPZ3cGtI0SumtuFxFj4SvUkDIN9D3Xf7rbHB0HcFqEjTmO3aqJ_hPT7JDgfhyEGQ/exec"
   },
   "observability": {
     "logs": {

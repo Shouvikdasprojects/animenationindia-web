@@ -124,7 +124,8 @@ export default async function AnimeDetails({ params }: { params: Promise<Params>
     ? jikanAnime.mal_id
     : malQueryId;
 
-  const effectiveAniListId = anilistId || (effectiveMalId ? effectiveMalId : null);
+  const effectiveAniListId =
+    Number(jikanAnime?.anilist_id || jikanAnime?.idAniList || anilistId) || null;
   const seriesSlug = jikanAnime?.slug || id;
 
   // 2. Fetch extra info, episodes, characters, recommendations, themes & reviews in parallel

@@ -501,9 +501,9 @@ export async function getAnimeFullDetails(id: string): Promise<any | null> {
       ? rawScores.combinedAverage
       : null;
   const malIdResolved =
-    Number(primaryPart.ids?.malId || res.ids?.malId || res.malId || base.idMal) || null;
+    Number(res.ids?.malId || primaryPart.ids?.malId || res.malId || base.idMal) || null;
   const aniListIdResolved =
-    Number(primaryPart.ids?.aniId || res.ids?.aniId || res.anilistId) || null;
+    Number(res.ids?.aniId || primaryPart.ids?.aniId || res.anilistId) || null;
 
   return {
     ...base,
